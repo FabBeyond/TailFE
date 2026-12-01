@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
 import { startColumnResize } from "../utils/resize"
@@ -12,6 +12,39 @@ const COLUMNS = [
   { key: "modified", label: "Last Modified", className: "last-modified" }
 ]
 
+const midnight = (d = new Date()) => {
+  const x = new Date(d)
+  x.setHours(0, 0, 0, 0)
+  return x
+}
+const DOWNLOADS_CATEGORIES = (t) => {
+  const now = new Date()
+
+  const today = midnight(now)
+
+  const yesterday = midnight(now)
+  yesterday.setDate(today.getDate() - 1)
+
+  const thisWeek = midnight(now)
+  thisWeek.setDate(today.getDate() - ((today.getDay() + 6) % 7))
+
+  const lastWeek = midnight(now)
+  lastWeek.setDate(thisWeek.getDate() - 7)
+
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const thisYear = new Date(now.getFullYear(), 0, 1)
+
+  if (t >= today) return "today"
+  if (t >= yesterday) return "yesterday"
+  if (t >= thisWeek) return "this_week"
+  if (t >= lastWeek) return "last_week"
+  if (t >= thisMonth) return "this_month"
+  if (t >= lastMonth) return "last_month"
+  if (t >= thisYear) return "this_year"
+  return "long_time_ago"
+}
+
 function Tab() {
   const { mainZoom, sortingMode, foldersOnTop, showDotFiles } = useSettings()
   const { getFiles, activeTab, getPath } = useTabs()
@@ -23,14 +56,26 @@ function Tab() {
   }, [])
 
   const dir = getPath(activeTab)
-  const files = sortFiles(
-    visibleFiles(getFiles(activeTab), showDotFiles),
-    sortingMode,
-    foldersOnTop
+  const files = visibleFiles(getFiles(activeTab), showDotFiles)
+
+  let fileCategories = {
+    today: { label: "Today", files: [] },
+    yesterday: { label: "Yesterday", files: [] },
+    this_week: { label: "This week", files: [] },
+    last_week: { label: "Last week", files: [] },
+    this_month: { label: "This month", files: [] },
+    last_month: { label: "Last month", files: [] },
+    this_year: { label: "This year", files: [] },
+    long_time_ago: { label: "A long time ago", files: [] }
+  }
+  files.map((file) => fileCategories[DOWNLOADS_CATEGORIES(file.lastModified)].files.push(file))
+  const sortedFiles = Object.fromEntries(
+    Object.entries(fileCategories).map(([k, v]) => [
+      k,
+      { label: v.label, files: sortFiles(v.files, sortingMode, foldersOnTop) }
+    ])
   )
-  const fileObjs = files.map((file) => (
-    <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
-  ))
+
   return (
     <>
       <div
@@ -42,9 +87,26 @@ function Tab() {
           <FileHeader key={column.key} column={column} />
         ))}
       </div>
-      <ul className="file-list">{fileObjs}</ul>
+      <ul className="file-list">
+        {Object.entries(sortedFiles).map(([k, v]) => {
+          if (v.files.length == 0) return
+
+          return (
+            <Fragment key={k}>
+              <FileCategory className="file-category" name={v.label} />
+              {v.files.map((file) => (
+                <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
+              ))}
+            </Fragment>
+          )
+        })}
+      </ul>
     </>
   )
+}
+
+function FileCategory({ name }) {
+  return <p className="file-category">{name}</p>
 }
 
 function FileHeader({ column }) {

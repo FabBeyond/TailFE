@@ -137,3 +137,8 @@
   background-color: var(--accent-faded);
   border: var(--border-width) solid var(--accent);
 }
+.file-category {
+  color: var(--text-muted);
+  font-size: 20px;
+  padding-left: 11px;
+}
