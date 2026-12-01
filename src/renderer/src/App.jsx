@@ -59,8 +59,22 @@ function App() {
     window.addEventListener("contextmenu", listener)
     return () => window.removeEventListener("contextmenu", listener)
   }, [setMenu])
+
+  const scale = settings.radiusPercent / 100
+
+  const radiusSM = 10 * scale
+  const radiusMD = 20 * scale
+  const radiusLG = 30 * scale
+
   return (
-    <>
+    <div
+      className="app"
+      style={{
+        "--radius-sm": radiusSM + "px",
+        "--radius-md": radiusMD + "px",
+        "--radius-lg": radiusLG + "px"
+      }}
+    >
       <TopBar />
       <div className="bottom-part">
         <Sidebar />
@@ -122,7 +136,7 @@ function App() {
       ></div>
       <Confirmation />
       {settingsOpen && <Settings />}
-    </>
+    </div>
   )
 }
 

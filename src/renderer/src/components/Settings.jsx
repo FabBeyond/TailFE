@@ -37,6 +37,15 @@ const settingsSchema = [
         unit: "px"
       },
       {
+        key: "radiusPercent",
+        label: "Roundness",
+        desc: "Roundness of corners",
+        min: 0,
+        max: 100,
+        unit: "px",
+        type: "slider"
+      },
+      {
         key: "startupPath",
         label: "Startup Path",
         desc: "Path shown on startup",
@@ -68,7 +77,7 @@ const settingsSchema = [
     ]
   }
 ]
-const controls = { toggle: ToggleControl, number: NumberControl, path: PathControl }
+const controls = { toggle: ToggleControl, number: NumberControl, path: PathControl, slider: Slider }
 
 function Settings() {
   const { setSettingsOpen, settingsOpen } = useUI()
@@ -166,6 +175,23 @@ function PathControl({ setting }) {
           updateSetting(setting.key, path)
           setDraft(null)
         }}
+      />
+    </div>
+  )
+}
+
+function Slider({ setting }) {
+  const { updateSetting, ...settings } = useSettings()
+  const saved = settings[setting.key]
+
+  return (
+    <div className="slider-control">
+      <input
+        type="range"
+        value={saved}
+        min={setting.min}
+        max={setting.max}
+        onChange={(e) => updateSetting(setting.key, e.target.valueAsNumber)}
       />
     </div>
   )

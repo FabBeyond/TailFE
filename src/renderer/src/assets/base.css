@@ -44,3 +44,6 @@ textarea:focus {
   scrollbar-width: thin;
   scrollbar-color: var(--border-raised) transparent;
 }
+.app {
+  display: contents;
+}

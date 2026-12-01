@@ -151,3 +151,18 @@
 .path-control .invalid {
   border: 2px solid var(--error);
 }
+
+.slider-control input[type="range"] {
+  appearance: none;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--bars-colors);
+}
+.slider-control input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}

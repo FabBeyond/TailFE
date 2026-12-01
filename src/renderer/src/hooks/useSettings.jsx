@@ -11,7 +11,8 @@ const DEFAULT_SETTINGS = {
   dragDeadzone: 20,
   sortingMode: { key: "name", desc: false },
   showDeleteConfirmation: true,
-  startupPath: "/"
+  startupPath: "/",
+  radiusPercent: 50
 }
 
 function mergeSettings(saved = {}) {
