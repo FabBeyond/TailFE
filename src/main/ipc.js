@@ -22,8 +22,12 @@ const FILE_MANAGER_DESKTOP_IDS = [
 ]
 const ALLOWED_PATHS = ["home", "desktop", "documents", "downloads", "music", "pictures", "videos"]
 const DRIVE_PATHS = ["/mnt/", "/media/", "/run/media/"]
+const CONFIG_FILES = ["settings", "folder-settings"]
 
-const settingsPath = () => join(app.getPath("userData"), "settings.json")
+const configPath = (name) => {
+  if (!CONFIG_FILES.includes(name)) throw new Error(`Unknown config file: ${name}`)
+  return join(app.getPath("userData"), `${name}.json`)
+}
 
 const execFileAsync = promisify(execFile)
 
@@ -146,18 +150,6 @@ export function registerIpcHandlers() {
     await fs.cp(oldPath, newPath, { recursive: true })
     if (!copy) await fs.rm(oldPath, { recursive: true })
   })
-  handle("load-settings", async () => {
-    try {
-      return JSON.parse(await fs.readFile(settingsPath(), "utf8"))
-    } catch {
-      return {}
-    }
-  })
-  handle("save-settings", async (settings) => {
-    const tmp = `${settingsPath()}.tmp`
-    await fs.writeFile(tmp, JSON.stringify(settings, null, 2))
-    await fs.rename(tmp, settingsPath())
-  })
   handle("extract-archive", async (path) => {
     const zipFile = await openPromise(path)
     for await (let entry of zipFile.eachEntry()) {
@@ -216,5 +208,18 @@ export function registerIpcHandlers() {
   handle("exists", async (path) => {
     const result = await exists(path)
     return result ? true : { error: "ENOENT" }
+  })
+  handle("load-config", async (name) => {
+    try {
+      return JSON.parse(await fs.readFile(configPath(name), "utf8"))
+    } catch {
+      return {}
+    }
+  })
+  handle("save-config", async (name, data) => {
+    const path = configPath(name)
+    const tmp = `${path}.tmp`
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2))
+    await fs.rename(tmp, path)
   })
 }

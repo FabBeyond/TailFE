@@ -5,6 +5,7 @@ import { startColumnResize } from "../utils/resize"
 import { sortFiles, visibleFiles } from "../utils/fileUtils.js"
 import File from "./File"
 import { ChevronUp } from "lucide-react"
+import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
 
 const COLUMNS = [
   { key: "name", label: "Name", className: "name", widthKey: "nameCol" },
@@ -46,8 +47,13 @@ const DOWNLOADS_CATEGORIES = (t) => {
 }
 
 function Tab() {
-  const { mainZoom, sortingMode, foldersOnTop, showDotFiles } = useSettings()
+  const { mainZoom, sortingMode, foldersOnTop, showDotFiles, categorizeDays } = useSettings()
+  const { folders } = useFolderSettings()
   const { getFiles, activeTab, getPath } = useTabs()
+  const dir = getPath(activeTab)
+  const folder = folders[dir] ?? {}
+  const effectiveSorting = folder.sortingMode ?? sortingMode
+  const categorizeDaysSetting = folder.categorizeDays ?? categorizeDays
 
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -55,7 +61,6 @@ function Tab() {
     return () => clearInterval(id)
   }, [])
 
-  const dir = getPath(activeTab)
   const files = visibleFiles(getFiles(activeTab), showDotFiles)
 
   let fileCategories = {
@@ -72,9 +77,31 @@ function Tab() {
   const sortedFiles = Object.fromEntries(
     Object.entries(fileCategories).map(([k, v]) => [
       k,
-      { label: v.label, files: sortFiles(v.files, sortingMode, foldersOnTop) }
+      { label: v.label, files: sortFiles(v.files, effectiveSorting, foldersOnTop) }
     ])
   )
+
+  let filesCategorized
+  if (categorizeDaysSetting) {
+    fileCategories = Object.entries(
+      sortedFiles.map(([k, v]) => {
+        if (v.files.length == 0) return
+
+        return (
+          <Fragment key={k}>
+            <FileCategory className="file-category" name={v.label} />
+            {v.files.map((file) => (
+              <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
+            ))}
+          </Fragment>
+        )
+      })
+    )
+  } else {
+    filesCategorized = files.map((file) => (
+      <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
+    ))
+  }
 
   return (
     <>
@@ -87,20 +114,7 @@ function Tab() {
           <FileHeader key={column.key} column={column} />
         ))}
       </div>
-      <ul className="file-list">
-        {Object.entries(sortedFiles).map(([k, v]) => {
-          if (v.files.length == 0) return
-
-          return (
-            <Fragment key={k}>
-              <FileCategory className="file-category" name={v.label} />
-              {v.files.map((file) => (
-                <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
-              ))}
-            </Fragment>
-          )
-        })}
-      </ul>
+      <ul className="file-list">{filesCategorized}</ul>
     </>
   )
 }

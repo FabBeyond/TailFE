@@ -12,7 +12,8 @@ const DEFAULT_SETTINGS = {
   sortingMode: { key: "name", desc: false },
   showDeleteConfirmation: true,
   startupPath: "/",
-  radiusPercent: 50
+  radiusPercent: 50,
+  categorizeDays: false
 }
 
 function mergeSettings(saved = {}) {

@@ -7,17 +7,23 @@ import App from "./App"
 import { SettingsProvider } from "./hooks/useSettings"
 import { TabsProvider } from "./hooks/useTabs"
 import { UIProvider } from "./hooks/useUI"
+import { FolderSettingsProvider } from "./hooks/useFolderSettings"
 
-const initialSettings = await window.api.loadSettings()
+const [initialSettings, initialFolderSettings] = await Promise.all([
+  window.api.loadSettings(),
+  window.api.loadFolderSettings()
+])
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <SettingsProvider initialSettings={initialSettings}>
-      <TabsProvider startupPath={initialSettings.startupPath}>
-        <UIProvider>
-          <App />
-        </UIProvider>
-      </TabsProvider>
+      <FolderSettingsProvider initial={initialFolderSettings}>
+        <TabsProvider startupPath={initialSettings.startupPath}>
+          <UIProvider>
+            <App />
+          </UIProvider>
+        </TabsProvider>
+      </FolderSettingsProvider>
     </SettingsProvider>
   </StrictMode>
 )
