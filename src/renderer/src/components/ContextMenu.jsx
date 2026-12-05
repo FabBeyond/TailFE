@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { createFolder, deleteFile, openFile } from "../utils/fileActions"
@@ -9,11 +9,15 @@ import {
   FolderPlusIcon,
   InfoIcon,
   TrashIcon,
-  FolderArchiveIcon
+  FolderArchiveIcon,
+  EyeIcon,
+  CalendarIcon,
+  ChevronRightIcon
 } from "lucide-react"
 import { errorMessage, showToast } from "../utils/toast.js"
 import { concatPath, getCurrentDirName, IS_WIN } from "../utils/paths"
 import { useSettings } from "../hooks/useSettings.jsx"
+import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
 
 function ContextMenu() {
   const { menu, setMenu, setRenaming, setPropertiesShown } = useUI()
@@ -30,8 +34,12 @@ function ContextMenu() {
     refresh,
     tabs
   } = useTabs()
-  const { showDeleteConfirmation } = useSettings()
+  const { showDeleteConfirmation, categorizeDays } = useSettings()
   const menuRef = useRef(null)
+  const [submenu, setSubmenu] = useState(null)
+  const { updateFolderSetting, folders } = useFolderSettings()
+  const dir = getPath(activeTab)
+  const isCategorized = folders[dir]?.categorizeDays ?? categorizeDays
 
   useEffect(() => {
     if (!menu) return
@@ -121,6 +129,13 @@ function ContextMenu() {
         }
       },
       {
+        name: "View",
+        icon: EyeIcon,
+        show: true,
+        category: true,
+        submenuId: "view"
+      },
+      {
         name: "Properties",
         icon: InfoIcon,
         show: isEntry,
@@ -153,18 +168,103 @@ function ContextMenu() {
     .map((group) => group.filter((item) => item.show))
     .filter((group) => group.length > 0)
 
+  const submenus = {
+    view: [
+      [
+        {
+          name: "Categorize by date modified",
+          icon: CalendarIcon,
+          action: async () => {
+            updateFolderSetting(dir, "categorizeDays", !isCategorized)
+          }
+        }
+      ]
+    ]
+  }
+
   return (
-    <div className="context-menu" ref={menuRef} style={{ left: menu.x, top: menu.y }}>
+    <div
+      className="context-menu"
+      style={{ left: menu.x, top: menu.y }}
+      onMouseLeave={() => {
+        setSubmenu(null)
+      }}
+      ref={menuRef}
+    >
+      <div className="main-menu">
+        {groups.map((group, idx) => (
+          <Fragment key={idx}>
+            {idx > 0 && <div className="context-menu-divider"></div>}
+            <ul>
+              {group.map(({ name, icon: Icon, action, category, submenuId }) => (
+                <li key={name}>
+                  <button
+                    onClick={async () => {
+                      if (category) return
+
+                      await action()
+                      setMenu(null)
+                      return
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!category) {
+                        setSubmenu(null)
+                        return
+                      }
+
+                      setSubmenu({
+                        submenuId: submenuId,
+                        position: e.currentTarget.getBoundingClientRect().top - menu.y
+                      })
+                    }}
+                  >
+                    <Icon />
+                    <div className="context-menu-text">
+                      {!category ? (
+                        name
+                      ) : (
+                        <>
+                          <p>{name}</p> <ChevronRightIcon />
+                        </>
+                      )}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
+      </div>
+      {submenu && (
+        <SubMenu
+          position={submenu.position}
+          groups={submenus[submenu.submenuId]}
+          setMenu={() => {
+            setSubmenu(null)
+            setMenu(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function SubMenu({ position, groups, setMenu }) {
+  return (
+    <div className="context-menu-submenu" style={{ transform: `translateY(${position}px)` }}>
       {groups.map((group, idx) => (
         <Fragment key={idx}>
           {idx > 0 && <div className="context-menu-divider"></div>}
           <ul>
-            {group.map(({ name, icon: Icon, action }) => (
+            {group.map(({ name, icon: Icon, action, category }) => (
               <li key={name}>
                 <button
                   onClick={async () => {
+                    if (category) return
+
                     await action()
                     setMenu(null)
+                    return
                   }}
                 >
                   <Icon />

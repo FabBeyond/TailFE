@@ -1,24 +1,32 @@
 .context-menu {
+  position: absolute;
+  display: flex;
+  flex-direction: row;
+}
+.main-menu,
+.context-menu-submenu {
   width: 200px;
   height: fit-content;
   padding: 10px 0;
   background-color: var(--menus);
   border-radius: var(--radius-md);
-  position: absolute;
   list-style-type: none;
 }
-.context-menu ul {
+.main-menu ul,
+.context-menu-submenu ul {
   display: flex;
   flex-direction: column;
   gap: 5px;
   padding: 0;
   margin: 0 20px;
 }
-.context-menu li {
+.main-menu li,
+.context-menu-submenu li {
   padding: 5px 0;
   border-radius: var(--radius-md);
 }
-.context-menu li > * {
+.main-menu li > *,
+.context-menu-submenu li > * {
   background-color: transparent;
   width: 100%;
   text-align: left;
@@ -29,7 +37,8 @@
   display: flex;
   gap: 10px;
 }
-.context-menu li:hover {
+.main-menu li:hover,
+.context-menu-submenu li:hover > * {
   background-color: var(--menu-item-hover);
 }
 .context-menu-divider {
@@ -37,4 +46,10 @@
   margin: 5px 20px;
   border-radius: var(--radius-sm);
   background-color: var(--border-raised);
+}
+.context-menu-text {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  flex: 1;
 }

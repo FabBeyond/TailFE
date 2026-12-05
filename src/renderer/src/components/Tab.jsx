@@ -29,7 +29,7 @@ const DOWNLOADS_CATEGORIES = (t) => {
   const thisWeek = midnight(now)
   thisWeek.setDate(today.getDate() - ((today.getDay() + 6) % 7))
 
-  const lastWeek = midnight(now)
+  const lastWeek = midnight(thisWeek)
   lastWeek.setDate(thisWeek.getDate() - 7)
 
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -83,22 +83,20 @@ function Tab() {
 
   let filesCategorized
   if (categorizeDaysSetting) {
-    fileCategories = Object.entries(
-      sortedFiles.map(([k, v]) => {
-        if (v.files.length == 0) return
+    filesCategorized = Object.entries(sortedFiles).map(([k, v]) => {
+      if (v.files.length == 0) return
 
-        return (
-          <Fragment key={k}>
-            <FileCategory className="file-category" name={v.label} />
-            {v.files.map((file) => (
-              <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
-            ))}
-          </Fragment>
-        )
-      })
-    )
+      return (
+        <Fragment key={k}>
+          <FileCategory className="file-category" name={v.label} />
+          {v.files.map((file) => (
+            <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
+          ))}
+        </Fragment>
+      )
+    })
   } else {
-    filesCategorized = files.map((file) => (
+    filesCategorized = sortFiles(files, effectiveSorting, foldersOnTop).map((file) => (
       <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
     ))
   }
