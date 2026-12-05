@@ -1,5 +1,11 @@
 import { removeLastPathElement, concatPath } from "./paths"
-import { openFile } from "./fileActions"
+import { deleteFile, openFile } from "./fileActions"
+import { answerConfirmation, getConfirmation } from "./confirmation"
+import { moveFocusWithin } from "./focusNav"
+
+let typedChars = ""
+// pressed on their own before e.g. Shift+G; must not reset a pending sequence
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"])
 
 const NORMAL_KEYS = {
   i: ({ setInsertMode }) => setInsertMode(true),
@@ -8,11 +14,31 @@ const NORMAL_KEYS = {
   ".": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev + 2),
   "<": ({ moveInHistory, activeTab }) => moveInHistory(activeTab, -1),
   ">": ({ moveInHistory, activeTab }) => moveInHistory(activeTab, 1),
+  j: (states) => states.moveSelection(1),
+  k: (states) => states.moveSelection(-1),
+  gg: (states) => states.moveSelection(-Infinity),
+  G: (states) => states.moveSelection(Infinity),
+  gt: (states) => states.addTab(),
+  gT: (states) => {
+    const oldActive = states.activeTab
+    const neighbourId =
+      states.getNeighbourID(states.activeTab, -1) ?? states.getNeighbourID(states.activeTab, 1)
+    if (neighbourId == null) return
+
+    states.setActiveTab(neighbourId)
+    states.removeTab(oldActive)
+  },
+  dd: (states) => {
+    if (states.selectedFiles.length === 0) return
+
+    deleteFile(states.selectedFiles, states.refresh, states.showDeleteConfirmation)
+  }
+}
+
+const NORMAL_NAMED_KEYS = {
   F2: ({ selectedFiles, setRenaming }) => {
     if (selectedFiles.length === 1) setRenaming(true)
   },
-  j: (states) => states.moveSelection(1),
-  k: (states) => states.moveSelection(-1),
   Enter: async ({ navigate, activeTab, getSelectedEntry, selectedFiles }) => {
     const path = selectedFiles[0]
     const entry = getSelectedEntry(activeTab, path)
@@ -20,7 +46,8 @@ const NORMAL_KEYS = {
 
     if (entry.isDirectory) navigate(activeTab, path)
     else await openFile(path)
-  }
+  },
+  Escape: (states) => states.setSelectedFiles([])
 }
 
 const INSERT_KEYS = {
@@ -46,16 +73,74 @@ const INSERT_KEYS = {
   }
 }
 
+function handleOverlay(
+  e,
+  { menu, setMenu, propertiesShown, setPropertiesShown, settingsOpen, setSettingsOpen }
+) {
+  const overlay = getConfirmation()
+    ? { close: answerConfirmation, el: ".confirmation" }
+    : menu
+      ? { close: () => setMenu(null), el: ".context-menu" }
+      : propertiesShown
+        ? { close: () => setPropertiesShown(false), el: ".properties-container" }
+        : settingsOpen
+          ? { close: () => setSettingsOpen(false), el: ".settings" }
+          : null
+
+  if (!overlay) return false
+
+  const FOCUS_KEYS = { h: -1, k: -1, l: 1, j: 1 }
+  if (e.key === "Escape") {
+    e.preventDefault()
+    overlay.close(false)
+  } else if (e.key in FOCUS_KEYS) {
+    e.preventDefault()
+    moveFocusWithin(document.querySelector(overlay.el), FOCUS_KEYS[e.key])
+  }
+
+  return true
+}
+
 export function handleKeybinds(e, states) {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return
+  if (handleOverlay(e, states)) {
+    typedChars = ""
+    return
+  }
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const { insertMode, kbdSearchLet, setKdbSearchLet } = states
 
-  const action = (insertMode ? INSERT_KEYS : NORMAL_KEYS)[e.key]
+  if (insertMode) {
+    const action = INSERT_KEYS[e.key]
+    if (action) {
+      e.preventDefault()
+      action(states)
+    } else if (e.key.length === 1) setKdbSearchLet(kbdSearchLet + e.key)
+    return
+  }
+
+  if (MODIFIER_KEYS.has(e.key)) return
+  if (e.key.length > 1) {
+    typedChars = ""
+    const action = NORMAL_NAMED_KEYS[e.key]
+    if (action) {
+      e.preventDefault()
+      action(states)
+    }
+    return
+  }
+
+  typedChars += e.key
+  const action = NORMAL_KEYS[typedChars]
   if (action) {
     e.preventDefault()
+    typedChars = ""
     action(states)
-  } else if (insertMode && e.key.length === 1) {
-    setKdbSearchLet(kbdSearchLet + e.key)
+  } else if (!Object.keys(NORMAL_KEYS).some((k) => k.startsWith(typedChars))) {
+    typedChars = ""
+    if (NORMAL_KEYS[e.key]) {
+      e.preventDefault()
+      NORMAL_KEYS[e.key](states)
+    }
   }
 }

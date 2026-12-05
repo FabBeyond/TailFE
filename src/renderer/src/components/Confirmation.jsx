@@ -11,7 +11,7 @@ function Confirmation() {
         <p className="title">{data.title}</p>
         <p className="msg">{data.message}</p>
         <div className="confirm-buttons">
-          <button className="false" onClick={() => answerConfirmation(false)}>
+          <button autoFocus className="false" onClick={() => answerConfirmation(false)}>
             {data.cancelText}
           </button>
           <button className="true" onClick={() => answerConfirmation(true)}>
