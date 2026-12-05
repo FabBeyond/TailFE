@@ -16,3 +16,5 @@ Bugs:
   - fix weird scaling on sidebar
   - fix folder tree highlighting
   - Long paths overflow into next line in topbar
+- MacOS
+  - Drives dont show up

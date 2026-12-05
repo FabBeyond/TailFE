@@ -27,12 +27,11 @@ export function Sidebar() {
   const [drives, setDrives] = useState([])
 
   useEffect(() => {
-    const drives = window.api.listDrives()
-    if (!drives) {
-      showToast("Failed to list drives", "Drives will not be shown", "error")
-      return
-    }
     window.api.listDrives().then((result) => {
+      if (!Array.isArray(result)) {
+        showToast("Failed to list drives", "Drives will not be shown", "error")
+        return
+      }
       if (!result.error) setDrives(result)
     })
   }, [])
