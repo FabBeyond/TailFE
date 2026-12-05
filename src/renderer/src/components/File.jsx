@@ -6,8 +6,44 @@ import { concatPath } from "../utils/paths"
 import { FolderIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
-import { bytesToReadable } from "../utils/fileUtils.js"
+import { bytesToReadable, getFileExtension } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
+import { confirm } from "../utils/confirmation.js"
+
+const EXECUTABLE_EXTENSIONS = [
+  "exe",
+  "com",
+  "bat",
+  "cmd",
+  "ps1",
+  "vbs",
+  "js",
+  "jse",
+  "wsf",
+  "wsh",
+  "hta",
+  "scr",
+  "pif",
+  "msi",
+  "lnk",
+  "url",
+  "cpl",
+  "reg",
+  "jar",
+  "app",
+  "command",
+  "tool",
+  "terminal",
+  "pkg",
+  "mpkg",
+  "webloc",
+  "inetloc",
+  "fileloc",
+  "desktop",
+  "AppImage",
+  "sh",
+  "run"
+]
 
 function RenameInput({ initialName, onSubmit, onCancel }) {
   const [name, setName] = useState(initialName)
@@ -30,7 +66,7 @@ function RenameInput({ initialName, onSubmit, onCancel }) {
 }
 
 function File({ file, tabId, tabPath }) {
-  const { mainZoom, columnWidths, darkenDotFiles } = useSettings()
+  const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation } = useSettings()
   const { selectedFiles, setSelectedFiles, refresh, navigate } = useTabs()
   const { renaming, setRenaming, insertMode, kbdSearchLet } = useUI()
 
@@ -49,6 +85,11 @@ function File({ file, tabId, tabPath }) {
         if (file.isDirectory) {
           navigate(tabId, path)
         } else {
+          if (showExecutionConfirmation && EXECUTABLE_EXTENSIONS.includes(getFileExtension(path))) {
+            const result = await confirm("This is an executable file!", "Run", "Cancel")
+            if (!result) return
+          }
+
           await openFile(path)
         }
       }}

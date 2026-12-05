@@ -57,6 +57,12 @@ const settingsSchema = [
         label: "Delete confirmation popup",
         desc: "Open a popup to confirm file deletion",
         type: "toggle"
+      },
+      {
+        key: "showExecutionConfirmation",
+        label: "Execution confirmation popup",
+        desc: "Open a popup to confirm execution of files",
+        type: "toggle"
       }
     ]
   },
