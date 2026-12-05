@@ -37,3 +37,19 @@ export const file = (name, size = 10) => ({
   size,
   lastModified: new Date(0)
 })
+
+// jsdom does no layout, so offsetParent is always null and every element looks
+// hidden. This makes it null only under display:none or [hidden], like a browser.
+export function stubOffsetParent() {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent")
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+    configurable: true,
+    get() {
+      for (let el = this; el; el = el.parentElement) {
+        if (el.hidden || el.style.display === "none") return null
+      }
+      return this.parentElement
+    }
+  })
+  return () => Object.defineProperty(HTMLElement.prototype, "offsetParent", original)
+}

@@ -214,27 +214,47 @@ describe("open-file", () => {
   })
 })
 
-describe("load-settings / save-settings", () => {
-  beforeEach(() => app.getPath.mockImplementation((name) => (name === "userData" ? tmp : "")))
+describe.each(["settings", "folder-settings"])("load-config / save-config (%s)", (name) => {
+  beforeEach(() => app.getPath.mockImplementation((p) => (p === "userData" ? tmp : "")))
 
-  it("returns {} when there is no settings file", async () => {
-    expect(await call("load-settings")).toEqual({})
+  it("returns {} when there is no file", async () => {
+    expect(await call("load-config", name)).toEqual({})
   })
 
-  it("returns {} for a corrupt settings file", async () => {
-    await fs.writeFile(join(tmp, "settings.json"), "{ not json")
-    expect(await call("load-settings")).toEqual({})
+  it("returns {} for a corrupt file", async () => {
+    await fs.writeFile(join(tmp, `${name}.json`), "{ not json")
+    expect(await call("load-config", name)).toEqual({})
   })
 
-  it("round-trips saved settings", async () => {
-    const settings = { showDotFiles: true, columnWidths: { nameCol: 123 } }
-    expect(await call("save-settings", settings)).toEqual({ success: true })
-    expect(await call("load-settings")).toEqual(settings)
+  it("round-trips saved data", async () => {
+    const data = { showDotFiles: true, "/home/user": { categorizeDays: true } }
+    expect(await call("save-config", name, data)).toEqual({ success: true })
+    expect(await call("load-config", name)).toEqual(data)
   })
 
   it("does not leave the temp file behind", async () => {
-    await call("save-settings", { a: 1 })
-    expect(await fs.readdir(tmp)).toEqual(["settings.json"])
+    await call("save-config", name, { a: 1 })
+    expect(await fs.readdir(tmp)).toEqual([`${name}.json`])
+  })
+})
+
+describe("config file names", () => {
+  beforeEach(() => app.getPath.mockImplementation((p) => (p === "userData" ? tmp : "")))
+
+  it.each(["other", "../settings", "settings.json"])("refuses to save %s", async (name) => {
+    expect(await call("save-config", name, { a: 1 })).toHaveProperty("error")
+    expect(await fs.readdir(tmp)).toEqual([])
+  })
+
+  it("loads {} for an unknown name", async () => {
+    expect(await call("load-config", "../settings")).toEqual({})
+  })
+
+  it("keeps settings and folder settings in separate files", async () => {
+    await call("save-config", "settings", { a: 1 })
+    await call("save-config", "folder-settings", { b: 2 })
+    expect(await call("load-config", "settings")).toEqual({ a: 1 })
+    expect(await call("load-config", "folder-settings")).toEqual({ b: 2 })
   })
 })
 

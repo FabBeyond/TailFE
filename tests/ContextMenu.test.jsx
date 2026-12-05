@@ -5,11 +5,14 @@ import { createFolder, deleteFile, openFile } from "../src/renderer/src/utils/fi
 import { showToast } from "../src/renderer/src/utils/toast.js"
 import ContextMenu from "../src/renderer/src/components/ContextMenu.jsx"
 
-let ui, tabs
+let ui, tabs, folderSettings, globalSettings
 vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({ useUI: () => ui }))
 vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))
 vi.mock("../src/renderer/src/hooks/useSettings.jsx", () => ({
-  useSettings: () => ({ showDeleteConfirmation: true })
+  useSettings: () => globalSettings
+}))
+vi.mock("../src/renderer/src/hooks/useFolderSettings.jsx", () => ({
+  useFolderSettings: () => folderSettings
 }))
 vi.mock("../src/renderer/src/utils/fileActions.js", () => ({
   createFolder: vi.fn(async () => null),
@@ -21,12 +24,20 @@ vi.mock("../src/renderer/src/utils/toast.js", async (importOriginal) => ({
   showToast: vi.fn()
 }))
 
-const fileMenu = (target, isDirectory = false) => ({ x: 10, y: 20, type: "file", target, isDirectory })
+const fileMenu = (target, isDirectory = false) => ({
+  x: 10,
+  y: 20,
+  type: "file",
+  target,
+  isDirectory
+})
 const backgroundMenu = { x: 10, y: 20, type: "background", target: null, isDirectory: false }
 const tabMenu = (id) => ({ x: 10, y: 20, type: "tab", target: id, isDirectory: false })
 
-function setup(menu, tabOverrides = {}) {
+function setup(menu, tabOverrides = {}, { folders = {}, categorizeDays = false } = {}) {
   ui = { menu, setMenu: vi.fn(), setRenaming: vi.fn(), setPropertiesShown: vi.fn() }
+  globalSettings = { showDeleteConfirmation: true, categorizeDays }
+  folderSettings = { folders, updateFolderSetting: vi.fn() }
   tabs = {
     activeTab: "1",
     tabs: [{ id: "1" }, { id: "2" }],
@@ -44,7 +55,8 @@ function setup(menu, tabOverrides = {}) {
   return render(<ContextMenu />)
 }
 
-const itemNames = () => screen.queryAllByRole("button").map((b) => b.textContent)
+// trimmed: the View item renders "View" plus a space before its chevron
+const itemNames = () => screen.queryAllByRole("button").map((b) => b.textContent.trim())
 const click = (name) => fireEvent.click(screen.getByRole("button", { name }))
 
 beforeEach(() => {
@@ -72,6 +84,7 @@ describe("visibility", () => {
       "Open With",
       "Archive",
       "New Folder",
+      "View",
       "Properties",
       "Delete"
     ])
@@ -83,14 +96,14 @@ describe("visibility", () => {
   })
 
   // App sets target to null when right-clicking empty space
-  it("shows only New Folder on the background", () => {
+  it("shows only New Folder and View on the background", () => {
     setup(backgroundMenu)
-    expect(itemNames()).toEqual(["New Folder"])
+    expect(itemNames()).toEqual(["New Folder", "View"])
   })
 
-  it("shows Close Tab and New Folder for a tab", () => {
+  it("shows New Folder, View and Close Tab for a tab", () => {
     setup(tabMenu("2"))
-    expect(itemNames()).toEqual(["New Folder", "Close Tab"])
+    expect(itemNames()).toEqual(["New Folder", "View", "Close Tab"])
   })
 
   it("separates groups with dividers", () => {
@@ -248,5 +261,68 @@ describe("closing", () => {
     const { container } = setup(fileMenu("/home/user/a.txt"))
     fireEvent.click(container.querySelector(".context-menu-divider"))
     expect(ui.setMenu).not.toHaveBeenCalled()
+  })
+})
+
+describe("View submenu", () => {
+  const hoverView = () => fireEvent.mouseEnter(screen.getByRole("button", { name: /View/ }))
+  const categorize = () => screen.queryByRole("button", { name: "Categorize by date modified" })
+
+  it("is hidden until View is hovered", () => {
+    setup(backgroundMenu)
+    expect(categorize()).toBeNull()
+    hoverView()
+    expect(categorize()).not.toBeNull()
+  })
+
+  it("clicking View itself keeps the menu open", async () => {
+    setup(backgroundMenu)
+    click(/View/)
+    await Promise.resolve()
+    expect(ui.setMenu).not.toHaveBeenCalled()
+  })
+
+  it("closes when another item is hovered", () => {
+    setup(fileMenu("/home/user/a.txt"))
+    hoverView()
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Properties" }))
+    expect(categorize()).toBeNull()
+  })
+
+  it("closes when the mouse leaves the menu", () => {
+    const { container } = setup(backgroundMenu)
+    hoverView()
+    fireEvent.mouseLeave(container.querySelector(".context-menu"))
+    expect(categorize()).toBeNull()
+  })
+
+  it.each([
+    ["global off, no folder override", false, {}, true],
+    ["global on, no folder override", true, {}, false],
+    ["folder override on", false, { "/home/user": { categorizeDays: true } }, false],
+    ["folder override off", true, { "/home/user": { categorizeDays: false } }, true]
+  ])("Categorize toggles the folder setting (%s)", async (_, categorizeDays, folders, expected) => {
+    setup(backgroundMenu, {}, { folders, categorizeDays })
+    hoverView()
+    fireEvent.click(categorize())
+    await waitFor(() => expect(ui.setMenu).toHaveBeenCalledWith(null))
+    expect(folderSettings.updateFolderSetting).toHaveBeenCalledWith(
+      "/home/user",
+      "categorizeDays",
+      expected
+    )
+  })
+
+  it("clicking the submenu's padding does not close the menu", () => {
+    const { container } = setup(backgroundMenu)
+    hoverView()
+    fireEvent.click(container.querySelector(".context-menu-submenu"))
+    expect(ui.setMenu).not.toHaveBeenCalled()
+  })
+
+  it("clicking outside closes the menu", () => {
+    setup(backgroundMenu)
+    fireEvent.click(document.body)
+    expect(ui.setMenu).toHaveBeenCalledWith(null)
   })
 })
