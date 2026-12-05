@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { startResize } from "../utils/resize"
 import { visibleFiles } from "../utils/fileUtils"
+import { showToast } from "../utils/toast"
 
 const PLACES = [
   { name: "Home", icon: HouseIcon, folder: "home" },
@@ -26,6 +27,11 @@ export function Sidebar() {
   const [drives, setDrives] = useState([])
 
   useEffect(() => {
+    const drives = window.api.listDrives()
+    if (!drives) {
+      showToast("Failed to list drives", "Drives will not be shown", "error")
+      return
+    }
     window.api.listDrives().then((result) => {
       if (!result.error) setDrives(result)
     })
