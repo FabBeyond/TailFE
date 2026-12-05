@@ -9,6 +9,7 @@ General todo:
 - add context menu stuff in non file list
 - add network stuff like sftp/scp etc.
 - add filetype property in file columns
+- context menu gets cut off at bottom/right
 
 Bugs:
 - General

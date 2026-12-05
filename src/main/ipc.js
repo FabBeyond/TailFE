@@ -28,6 +28,40 @@ const configPath = (name) => {
   if (!CONFIG_FILES.includes(name)) throw new Error(`Unknown config file: ${name}`)
   return join(app.getPath("userData"), `${name}.json`)
 }
+const EXECUTABLE_EXTENSIONS = [
+  "exe",
+  "com",
+  "bat",
+  "cmd",
+  "ps1",
+  "vbs",
+  "js",
+  "jse",
+  "wsf",
+  "wsh",
+  "hta",
+  "scr",
+  "pif",
+  "msi",
+  "lnk",
+  "url",
+  "cpl",
+  "reg",
+  "jar",
+  "app",
+  "command",
+  "tool",
+  "terminal",
+  "pkg",
+  "mpkg",
+  "webloc",
+  "inetloc",
+  "fileloc",
+  "desktop",
+  "AppImage",
+  "sh",
+  "run"
+]
 
 const execFileAsync = promisify(execFile)
 
@@ -59,6 +93,14 @@ async function exists(path) {
     () => true,
     () => false
   )
+}
+
+function needsWarning(path, stats) {
+  const ext = extname(path).slice(1).toLowerCase()
+  if (EXECUTABLE_EXTENSIONS.includes(ext)) return true
+  if (process.platform === "win32") return false
+
+  return stats?.isFile() && (stats.mode & 0o111) !== 0
 }
 
 // Thrown errors become { error: code }, so the renderer can map them with errorMessage()
@@ -98,7 +140,9 @@ export function registerIpcHandlers() {
           name: e.name,
           isDirectory: stats?.isDirectory() ?? e.isDirectory(),
           size: stats?.size ?? null,
-          lastModified: stats?.mtime ?? null
+          lastModified: stats?.mtime ?? null,
+          needsExecWarning: needsWarning(join(dirPath, e.name), stats) ?? null,
+          permissionBits: stats && process.platform !== "win32" ? stats.mode & 0o777 : null
         }
       })
     )
