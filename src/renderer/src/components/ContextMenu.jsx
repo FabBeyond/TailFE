@@ -37,7 +37,8 @@ function ContextMenu() {
     refresh,
     tabs
   } = useTabs()
-  const { showDeleteConfirmation, categorizeDays, updateSetting, places } = useSettings()
+  const { showDeleteConfirmation, categorizeDays, updateSetting, places, showZipBombWarning } =
+    useSettings()
   const menuRef = useRef(null)
   const [submenu, setSubmenu] = useState(null)
   const { updateFolderSetting, folders } = useFolderSettings()
@@ -143,11 +144,13 @@ function ContextMenu() {
         action: async () => {
           let result = await window.api.extractArchive(menu.target)
           if (result.confirm) {
-            const ok = await confirm(result.confirm, {
-              title: "Large archive",
-              confirmText: "Extract anyway"
-            })
-            if (!ok) return
+            if (showZipBombWarning) {
+              const ok = await confirm(result.confirm, {
+                title: "Large archive",
+                confirmText: "Extract anyway"
+              })
+              if (!ok) return
+            }
             result = await window.api.extractArchive(menu.target, { force: true })
           }
 

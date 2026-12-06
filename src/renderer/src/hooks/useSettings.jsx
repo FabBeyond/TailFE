@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS = {
   sortingMode: { key: "name", desc: false },
   showDeleteConfirmation: true,
   showExecutionConfirmation: true,
+  showZipBombWarning: true,
   startupPath: "/",
   radiusPercent: 50,
   categorizeDays: false,

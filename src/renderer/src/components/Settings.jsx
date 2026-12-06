@@ -9,42 +9,7 @@ const settingsSchema = [
     id: "general",
     label: "General",
     settings: [
-      { type: "label", label: "VIEW" },
-      {
-        key: "showDotFiles",
-        label: "Show hidden files",
-        desc: "Show dotfiles like .git or .config",
-        type: "toggle"
-      },
-      {
-        key: "darkenDotFiles",
-        label: "Darken hidden files",
-        desc: "Darken the text of hidden files",
-        type: "toggle"
-      },
-      {
-        key: "foldersOnTop",
-        label: "Folders on top",
-        desc: "Sort folders before files",
-        type: "toggle"
-      },
-      {
-        key: "mainZoom",
-        label: "File List Zoom",
-        desc: "Size of files in the file list",
-        type: "number",
-        min: 1,
-        unit: "px"
-      },
-      {
-        key: "radiusPercent",
-        label: "Roundness",
-        desc: "Roundness of corners",
-        min: 0,
-        max: 100,
-        unit: "px",
-        type: "slider"
-      },
+      { type: "label", label: "GENERAL" },
       {
         key: "startupPath",
         label: "Startup Path",
@@ -63,22 +28,55 @@ const settingsSchema = [
         label: "Execution confirmation popup",
         desc: "Open a popup to confirm execution of files",
         type: "toggle"
+      },
+      {
+        key: "showZipBombWarning",
+        label: "Zip bomb warning popup",
+        desc: "Show a warning before extracting potential zip bombs",
+        type: "toggle"
       }
     ]
   },
   {
-    id: "behaviour",
-    label: "Behaviour",
+    id: "view",
+    label: "View",
     settings: [
-      { type: "label", label: "DRAGGING" },
+      { type: "label", label: "GENERAL" },
       {
-        key: "dragDeadzone",
-        label: "Drag deadzone",
-        desc: "Min. distance to start dragging files",
+        key: "mainZoom",
+        label: "File List Zoom",
+        desc: "Size of files in the file list",
         type: "number",
         min: 1,
-        max: 99,
         unit: "px"
+      },
+      {
+        key: "radiusPercent",
+        label: "Roundness",
+        desc: "Roundness of corners",
+        min: 0,
+        max: 100,
+        unit: "px",
+        type: "slider"
+      },
+      { type: "label", label: "FILES" },
+      {
+        key: "showDotFiles",
+        label: "Show hidden files",
+        desc: "Show dotfiles like .git or .config",
+        type: "toggle"
+      },
+      {
+        key: "darkenDotFiles",
+        label: "Darken hidden files",
+        desc: "Darken the text of hidden files",
+        type: "toggle"
+      },
+      {
+        key: "foldersOnTop",
+        label: "Folders on top",
+        desc: "Sort folders before files",
+        type: "toggle"
       }
     ]
   }
