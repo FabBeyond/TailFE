@@ -1,6 +1,76 @@
 import trackPointer from "./pointer.js"
 import { moveFiles } from "./fileActions.js"
-import { IS_WIN } from "./paths.js"
+import { IS_WIN, normalizePath, removeLastPathElement } from "./paths.js"
+import { makeDragIcon } from "./dragIcon.js"
+
+let dropRow = null
+
+function highlight(row) {
+  if (dropRow === row) return
+
+  dropRow?.classList.remove("drop-target")
+  row?.classList.add("drop-target")
+  dropRow = row
+}
+function dropDir(e, { getPath, activeTab }) {
+  const dir = getPath(activeTab)
+  if (IS_WIN && dir === "/") return null
+
+  const row = e.target.closest?.(".file")
+  if (row?.dataset.isDirectory === "true") return { path: row.dataset.id, row }
+  return { path: dir, row: null }
+}
+
+export function onFileDragStart(e, statesRef) {
+  if (e.target.closest?.("input")) return
+  e.preventDefault()
+
+  const { getPath, activeTab, setSelectedFiles } = statesRef.current
+
+  if (IS_WIN && getPath(activeTab) === "/") return
+
+  const row = e.target.closest(".file")
+  if (!row) return
+
+  let paths
+  if (row.classList.contains("selected")) {
+    paths = [...document.querySelectorAll(".tab-list .file.selected")].map((el) => el.dataset.id)
+  } else {
+    paths = [row.dataset.id]
+    setSelectedFiles(paths)
+  }
+
+  return makeDragIcon(row.querySelector("svg"), paths.length)
+    .then((image) => window.api.startDrag(paths, image))
+    .catch(() => window.api.startDrag(paths))
+}
+export function onFileDragOver(e, statesRef) {
+  if (!e.dataTransfer.types.includes("Files")) return
+
+  const target = dropDir(e, statesRef.current)
+  if (!target) return
+
+  e.preventDefault()
+  e.dataTransfer.dropEffect = e.ctrlKey ? "copy" : "move"
+  highlight(target.row)
+}
+export async function onFileDragLeave(e) {
+  if (!e.currentTarget.contains(e.relatedTarget)) highlight(null)
+}
+export async function onFileDrop(e, statesRef) {
+  highlight(null)
+
+  const target = dropDir(e, statesRef.current)
+  if (!target) return
+
+  e.preventDefault()
+
+  const paths = [...e.dataTransfer.files]
+    .map((f) => normalizePath(window.api.getPathForFile(f)))
+    .filter((p) => p && removeLastPathElement(p) !== target.path)
+
+  if (paths.length) await moveFiles(paths, target.path, e.ctrlKey, statesRef.current.refresh)
+}
 
 export function startDrag(e, boxElement, setSelectedFiles) {
   if (e.button != 0) return
@@ -32,52 +102,6 @@ export function startDrag(e, boxElement, setSelectedFiles) {
   function onMouseUp() {
     setSelectedFiles(getElementsInBox(box, ".file").map((el) => el.dataset.id))
     boxElement.style.display = "none"
-  }
-}
-export function startFileDrag(e, setIsFileDragging, previewElement, statesRef) {
-  if (e.button != 0) return
-  const { getPath, activeTab } = statesRef.current
-  if (IS_WIN && getPath(activeTab) === "/") return
-  const clickedOn = e.target.closest(".file")
-  let draggingFile = false
-
-  let selectedElements
-  if (clickedOn.classList.contains("selected")) {
-    selectedElements = [...document.querySelectorAll(".tab-list .file.selected")]
-  } else {
-    selectedElements = [clickedOn]
-    statesRef.current.setSelectedFiles([clickedOn.dataset.id])
-  }
-
-  const selectedIds = selectedElements.map((item) => item.dataset.id)
-  const upMostObject = selectedElements[0]
-
-  const startOffsetX = upMostObject.getBoundingClientRect().left - e.clientX
-  const startOffsetY = upMostObject.getBoundingClientRect().top - e.clientY
-
-  trackPointer(onMouseMove, onMouseUp)
-  function onMouseMove(moveEvent) {
-    previewElement.style.transform = `translate(${moveEvent.clientX + startOffsetX}px, ${moveEvent.clientY + startOffsetY}px)`
-    if (
-      Math.hypot(e.clientX - moveEvent.clientX, e.clientY - moveEvent.clientY) >
-        statesRef.current.dragDeadzone &&
-      !draggingFile
-    ) {
-      draggingFile = true
-      setIsFileDragging(true)
-    }
-  }
-
-  function onMouseUp(upEvent) {
-    setIsFileDragging(false)
-    if (draggingFile) {
-      const target = upEvent.target.closest(".file")
-      const targetPath = target?.dataset.id
-      const isFolder = target?.dataset.isDirectory === "true"
-      if (isFolder) {
-        moveFiles(selectedIds, targetPath, upEvent.ctrlKey, statesRef.current.refresh)
-      }
-    }
   }
 }
 function getElementsInBox(box, selector) {

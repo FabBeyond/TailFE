@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { importForPlatform } from "./helpers.js"
 import { moveFiles } from "../src/renderer/src/utils/fileActions.js"
+import { badgeText, makeDragIcon } from "../src/renderer/src/utils/dragIcon.js"
 
 vi.mock("../src/renderer/src/utils/fileActions.js", () => ({ moveFiles: vi.fn() }))
+vi.mock("../src/renderer/src/utils/dragIcon.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  makeDragIcon: vi.fn(async () => "icon")
+}))
 
 const DRAG = "../src/renderer/src/utils/drag.js"
 
@@ -70,103 +75,192 @@ describe("startDrag (box selection)", async () => {
   })
 })
 
-describe("startFileDrag (linux)", async () => {
-  const { startFileDrag } = await importForPlatform("linux", DRAG)
-  const preview = document.createElement("div")
+const dragEvent = (target, init = {}) => ({
+  target,
+  ctrlKey: false,
+  preventDefault: vi.fn(),
+  ...init,
+  dataTransfer: { types: ["Files"], files: [], dropEffect: "", ...init.dataTransfer }
+})
+const dropped = (...paths) => ({ files: paths.map((path) => ({ path })) })
 
-  it("ignores non-left buttons", () => {
-    const states = makeStates()
-    const setDragging = vi.fn()
-    startFileDrag({ button: 1, target: $("/a") }, setDragging, preview, states)
-    move(100)
-    upOn($("/dir"))
-    expect(setDragging).not.toHaveBeenCalledWith(true)
+beforeEach(() => {
+  window.api.startDrag = vi.fn()
+  window.api.getPathForFile = vi.fn((f) => f.path)
+  vi.mocked(makeDragIcon).mockClear()
+})
+
+describe("onFileDragStart (linux)", async () => {
+  const { onFileDragStart } = await importForPlatform("linux", DRAG)
+
+  it("drags all selected rows with the grabbed row's icon and a count", async () => {
+    $("/c").innerHTML = "<svg></svg>"
+    const e = dragEvent($("/c"))
+    await onFileDragStart(e, makeStates())
+
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect(makeDragIcon).toHaveBeenCalledWith($("/c").querySelector("svg"), 2)
+    expect(window.api.startDrag).toHaveBeenCalledWith(["/b", "/c"], "icon")
   })
 
-  it("selects an unselected file it starts on", () => {
+  it("selects and drags only an unselected row", async () => {
     const states = makeStates()
-    startFileDrag({ button: 0, clientX: 0, clientY: 0, target: $("/a") }, vi.fn(), preview, states)
-    upOn(document.body)
+    await onFileDragStart(dragEvent($("/a")), states)
+
     expect(states.current.setSelectedFiles).toHaveBeenCalledWith(["/a"])
+    expect(makeDragIcon).toHaveBeenCalledWith(null, 1)
+    expect(window.api.startDrag).toHaveBeenCalledWith(["/a"], "icon")
   })
 
-  it("does not start dragging inside the dead zone", () => {
-    const setDragging = vi.fn()
-    startFileDrag(
-      { button: 0, clientX: 0, clientY: 0, target: $("/b") },
-      setDragging,
-      preview,
-      makeStates()
-    )
-    move(10)
-    upOn($("/dir"))
-    expect(setDragging).not.toHaveBeenCalledWith(true)
-    expect(moveFiles).not.toHaveBeenCalled()
+  it("falls back to the app icon when drawing fails", async () => {
+    vi.mocked(makeDragIcon).mockRejectedValueOnce(new Error("no canvas"))
+    await onFileDragStart(dragEvent($("/a")), makeStates())
+    expect(window.api.startDrag).toHaveBeenCalledWith(["/a"])
   })
 
-  it("moves all selected files onto a folder", () => {
-    const states = makeStates()
-    const setDragging = vi.fn()
-    startFileDrag(
-      { button: 0, clientX: 0, clientY: 0, target: $("/b") },
-      setDragging,
-      preview,
-      states
-    )
-    move(100)
-    expect(setDragging).toHaveBeenCalledWith(true)
+  it("lets text in the rename input drag as text", async () => {
+    const input = document.createElement("input")
+    $("/a").append(input)
+    const e = dragEvent(input)
+    await onFileDragStart(e, makeStates())
 
-    upOn($("/dir"))
-    expect(setDragging).toHaveBeenLastCalledWith(false)
-    expect(moveFiles).toHaveBeenCalledWith(["/b", "/c"], "/dir", false, states.current.refresh)
-  })
-
-  it("copies when ctrl is held", () => {
-    const states = makeStates()
-    startFileDrag({ button: 0, clientX: 0, clientY: 0, target: $("/a") }, vi.fn(), preview, states)
-    move(100)
-    upOn($("/dir"), { ctrlKey: true })
-    expect(moveFiles).toHaveBeenCalledWith(["/a"], "/dir", true, states.current.refresh)
-  })
-
-  it("does nothing when dropped on a file", () => {
-    startFileDrag(
-      { button: 0, clientX: 0, clientY: 0, target: $("/b") },
-      vi.fn(),
-      preview,
-      makeStates()
-    )
-    move(100)
-    upOn($("/a"))
-    expect(moveFiles).not.toHaveBeenCalled()
+    expect(e.preventDefault).not.toHaveBeenCalled()
+    expect(window.api.startDrag).not.toHaveBeenCalled()
   })
 })
 
-describe("startFileDrag (windows)", async () => {
-  const { startFileDrag } = await importForPlatform("win32", DRAG)
-  const preview = document.createElement("div")
+describe("badgeText", () => {
+  it("shows the count, capped at 99+", () => {
+    expect(badgeText(7)).toBe("7")
+    expect(badgeText(99)).toBe("99")
+    expect(badgeText(100)).toBe("99+")
+  })
+})
 
-  it("does not drag drives in This PC", () => {
-    const states = makeStates("/")
-    const setDragging = vi.fn()
-    startFileDrag(
-      { button: 0, clientX: 0, clientY: 0, target: $("/a") },
-      setDragging,
-      preview,
+describe("onFileDragOver and onFileDragLeave (linux)", async () => {
+  const { onFileDragOver, onFileDragLeave } = await importForPlatform("linux", DRAG)
+
+  it("accepts file drags over a folder and highlights it", () => {
+    const e = dragEvent($("/dir"))
+    onFileDragOver(e, makeStates())
+
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect(e.dataTransfer.dropEffect).toBe("move")
+    expect($("/dir").classList.contains("drop-target")).toBe(true)
+  })
+
+  it("shows a copy when ctrl is held", () => {
+    const e = dragEvent($("/dir"), { ctrlKey: true })
+    onFileDragOver(e, makeStates())
+    expect(e.dataTransfer.dropEffect).toBe("copy")
+  })
+
+  it("accepts drops on a file without highlighting it", () => {
+    const e = dragEvent($("/a"))
+    onFileDragOver(e, makeStates())
+
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect($("/a").classList.contains("drop-target")).toBe(false)
+  })
+
+  it("ignores drags that carry no files", () => {
+    const e = dragEvent($("/dir"), { dataTransfer: { types: ["text/plain"] } })
+    onFileDragOver(e, makeStates())
+    expect(e.preventDefault).not.toHaveBeenCalled()
+  })
+
+  it("clears the highlight only when leaving the list", () => {
+    const list = document.querySelector(".tab-list")
+    onFileDragOver(dragEvent($("/dir")), makeStates())
+
+    onFileDragLeave({ currentTarget: list, relatedTarget: $("/a") })
+    expect($("/dir").classList.contains("drop-target")).toBe(true)
+
+    onFileDragLeave({ currentTarget: list, relatedTarget: document.body })
+    expect($("/dir").classList.contains("drop-target")).toBe(false)
+  })
+})
+
+describe("onFileDrop (linux)", async () => {
+  const { onFileDragOver, onFileDrop } = await importForPlatform("linux", DRAG)
+
+  it("moves dropped files into the folder under the pointer", async () => {
+    const states = makeStates()
+    const e = dragEvent($("/dir"), { dataTransfer: dropped("/tmp/x.txt", "/tmp/y.txt") })
+    await onFileDrop(e, states)
+
+    expect(e.preventDefault).toHaveBeenCalled()
+    expect(moveFiles).toHaveBeenCalledWith(
+      ["/tmp/x.txt", "/tmp/y.txt"],
+      "/dir",
+      false,
+      states.current.refresh
+    )
+  })
+
+  it("copies when ctrl is held", async () => {
+    const states = makeStates()
+    await onFileDrop(
+      dragEvent($("/dir"), { ctrlKey: true, dataTransfer: dropped("/tmp/x.txt") }),
       states
     )
-    move(100)
-    upOn($("/dir"))
-    expect(states.current.setSelectedFiles).not.toHaveBeenCalled()
-    expect(setDragging).not.toHaveBeenCalled()
+    expect(moveFiles).toHaveBeenCalledWith(["/tmp/x.txt"], "/dir", true, states.current.refresh)
+  })
+
+  it("drops onto a file go into the open folder", async () => {
+    const states = makeStates("/home")
+    await onFileDrop(dragEvent($("/a"), { dataTransfer: dropped("/tmp/x.txt") }), states)
+    expect(moveFiles).toHaveBeenCalledWith(["/tmp/x.txt"], "/home", false, states.current.refresh)
+  })
+
+  it("skips files that are already in the target folder", async () => {
+    await onFileDrop(
+      dragEvent($("/a"), { dataTransfer: dropped("/home/a.txt") }),
+      makeStates("/home")
+    )
     expect(moveFiles).not.toHaveBeenCalled()
   })
 
-  it("drags normally inside a drive", () => {
+  it("clears the folder highlight", async () => {
+    onFileDragOver(dragEvent($("/dir")), makeStates())
+    await onFileDrop(dragEvent($("/dir"), { dataTransfer: dropped("/tmp/x.txt") }), makeStates())
+    expect($("/dir").classList.contains("drop-target")).toBe(false)
+  })
+})
+
+describe("file drag (windows)", async () => {
+  const { onFileDragStart, onFileDrop } = await importForPlatform("win32", DRAG)
+
+  it("does not drag drives in This PC", async () => {
+    const states = makeStates("/")
+    await onFileDragStart(dragEvent($("/a")), states)
+
+    expect(states.current.setSelectedFiles).not.toHaveBeenCalled()
+    expect(makeDragIcon).not.toHaveBeenCalled()
+    expect(window.api.startDrag).not.toHaveBeenCalled()
+  })
+
+  it("ignores drops in This PC", async () => {
+    const e = dragEvent($("/dir"), { dataTransfer: dropped("C:/x.txt") })
+    await onFileDrop(e, makeStates("/"))
+
+    expect(e.preventDefault).not.toHaveBeenCalled()
+    expect(moveFiles).not.toHaveBeenCalled()
+  })
+
+  it("drags normally inside a drive", async () => {
+    await onFileDragStart(dragEvent($("/a")), makeStates("C:/Users"))
+    expect(window.api.startDrag).toHaveBeenCalledWith(["/a"], "icon")
+  })
+
+  it("turns dropped Windows paths into app paths", async () => {
     const states = makeStates("C:/Users")
-    startFileDrag({ button: 0, clientX: 0, clientY: 0, target: $("/a") }, vi.fn(), preview, states)
-    move(100)
-    upOn($("/dir"))
-    expect(moveFiles).toHaveBeenCalled()
+    await onFileDrop(dragEvent($("/dir"), { dataTransfer: dropped("D:\\Photos\\x.jpg") }), states)
+    expect(moveFiles).toHaveBeenCalledWith(
+      ["D:/Photos/x.jpg"],
+      "/dir",
+      false,
+      states.current.refresh
+    )
   })
 })

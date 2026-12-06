@@ -36,6 +36,7 @@ function File({ file, tabId, tabPath }) {
   const { renaming, setRenaming, insertMode, kbdSearchLet } = useUI()
 
   const path = concatPath(tabPath, file.name)
+  const isRenaming = renaming && selectedFiles.length === 1 && selectedFiles[0] === path
 
   return (
     <div
@@ -47,7 +48,6 @@ function File({ file, tabId, tabPath }) {
         setSelectedFiles([path])
       }}
       onDoubleClick={async () => {
-        console.log(file)
         if (file.isDirectory) {
           navigate(tabId, path)
         } else {
@@ -59,11 +59,12 @@ function File({ file, tabId, tabPath }) {
           await openFile(path)
         }
       }}
+      draggable={!isRenaming}
     >
       <button style={{ fontSize: mainZoom }}>
         <div className="file-name" style={{ width: columnWidths.nameCol }}>
           {file.isDirectory ? <FolderIcon /> : createElement(getFileIcon(file.name))}
-          {renaming && selectedFiles.length === 1 && selectedFiles[0] === path ? (
+          {isRenaming ? (
             <RenameInput
               initialName={file.name}
               onSubmit={async (name) => {

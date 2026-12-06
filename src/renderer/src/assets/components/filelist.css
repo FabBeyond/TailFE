@@ -50,8 +50,7 @@
 .files-headers > .file-header:hover {
   background-color: var(--menu-item-hover);
 }
-.file-list,
-.file-list-dragging {
+.file-list {
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
@@ -65,22 +64,13 @@
   margin-top: 10px;
   padding-bottom: 30px;
 }
-.file-list-dragging {
-  pointer-events: none;
-  position: fixed;
-  width: max-content;
-}
-.file-list button,
-.file-list-dragging button {
+.file-list button {
   display: flex;
   align-items: center;
   background: none;
   border: none;
   cursor: pointer;
   border-radius: var(--radius-sm);
-}
-.file-list-dragging button {
-  overflow: hidden;
 }
 .file {
   display: flex;
@@ -90,6 +80,11 @@
 }
 .file:hover {
   background-color: var(--menu-item-hover);
+}
+.file.drop-target {
+  background-color: var(--accent-faded);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 .file.selected {
   background-color: var(--accent-faded);

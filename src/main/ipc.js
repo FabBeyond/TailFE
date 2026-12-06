@@ -1,12 +1,13 @@
 import { execFile } from "node:child_process"
 import fs from "node:fs/promises"
 import { promisify } from "node:util"
-import { basename, join, dirname, resolve, sep, extname } from "node:path"
-import { app, ipcMain, shell } from "electron"
+import { basename, join, dirname, resolve, sep, extname, isAbsolute } from "node:path"
+import { app, ipcMain, nativeImage, shell } from "electron"
 import { openPromise } from "yauzl"
 import { pipeline } from "node:stream/promises"
 import { createWriteStream } from "node:fs"
 import { ZipArchive } from "archiver"
+import icon from "../../resources/icon.png?asset"
 
 const FILE_MANAGER_DESKTOP_IDS = [
   "org.gnome.nautilus.desktop",
@@ -67,6 +68,8 @@ const EXTRACT_LIMITS = {
   maxTotalBytes: 10 * 1024 ** 3,
   maxRatio: 100
 }
+let dragIcon = null
+const PNG_DATA_URL = "data:image/png;base64,"
 
 const execFileAsync = promisify(execFile)
 
@@ -298,5 +301,24 @@ export function registerIpcHandlers() {
     const tmp = `${path}.tmp`
     await fs.writeFile(tmp, JSON.stringify(data, null, 2))
     await fs.rename(tmp, path)
+  })
+
+  ipcMain.on("start-drag", (event, paths, dragImage) => {
+    if (!Array.isArray(paths) || paths.length === 0) return
+    if (!paths.every((p) => typeof p === "string" && isAbsolute(p))) return
+
+    dragIcon ??= nativeImage.createFromPath(icon).resize({ width: 32 })
+
+    let image = dragIcon
+    const data = dragImage?.data
+    if (typeof data === "string" && data.startsWith(PNG_DATA_URL) && data.length < 500_000) {
+      const scaleFactor = Math.min(Math.max(Number(dragImage.scale) || 1, 1), 4)
+      const buffer = Buffer.from(data.slice(PNG_DATA_URL.length), "base64")
+      const custom = nativeImage.createFromBuffer(buffer, { scaleFactor })
+      if (!custom.isEmpty()) image = custom
+    }
+
+    const files = paths.map((p) => resolve(p))
+    event.sender.startDrag({ file: files[0], files, icon: image })
   })
 }

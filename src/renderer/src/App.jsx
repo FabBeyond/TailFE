@@ -1,36 +1,35 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { useSettings } from "./hooks/useSettings"
 import { useTabs } from "./hooks/useTabs"
 import { useUI } from "./hooks/useUI"
-import { concatPath, getCurrentDirName } from "./utils/paths"
+import { getCurrentDirName } from "./utils/paths"
 import TopBar from "./components/TopBar"
 import Tab from "./components/Tab"
 import Properties from "./components/Properties.jsx"
 import Toast from "./components/Toast.jsx"
 import { Sidebar } from "./components/Sidebar"
 import ContextMenu from "./components/ContextMenu"
-import { startDrag, startFileDrag } from "./utils/drag.js"
-import File from "./components/File.jsx"
-import { sortFiles } from "./utils/fileUtils.js"
+import {
+  onFileDragLeave,
+  onFileDragOver,
+  onFileDragStart,
+  onFileDrop,
+  startDrag
+} from "./utils/drag.js"
 import { handleKeybinds } from "./utils/keybinds.js"
 import Confirmation from "./components/Confirmation.jsx"
 import Settings from "./components/Settings.jsx"
 
 function App() {
-  const [isFileDragging, setIsFileDragging] = useState(false)
-
   const settings = useSettings()
   const usedTabs = useTabs()
   const ui = useUI()
-  const { sortingMode, foldersOnTop } = settings
-  const { activeTab, setActiveTab, selectedFiles, getFiles, setSelectedFiles, getPath, tabs } =
-    usedTabs
+  const { activeTab, setActiveTab, setSelectedFiles, tabs } = usedTabs
   const { setMenu, settingsOpen } = ui
 
   // merged view of all contexts for window listeners and drag handlers
   const statesRef = useRef({ ...settings, ...usedTabs, ...ui })
   const dragBoxRef = useRef(null)
-  const dragPreviewRef = useRef(null)
 
   useEffect(() => {
     statesRef.current = { ...settings, ...usedTabs, ...ui }
@@ -42,7 +41,22 @@ function App() {
     return () => window.removeEventListener("keydown", listener)
   }, [])
 
-  const dir = getPath(activeTab)
+  useEffect(() => {
+    const guard = (e) => {
+      if (e.defaultPrevented) return
+
+      e.preventDefault()
+      e.dataTransfer.dropEffect = "none"
+    }
+    const block = (e) => e.preventDefault()
+
+    window.addEventListener("dragover", guard)
+    window.addEventListener("drop", block)
+    return () => {
+      window.removeEventListener("dragover", guard)
+      window.removeEventListener("drop", block)
+    }
+  }, [])
 
   useEffect(() => {
     const listener = (e) => {
@@ -102,28 +116,14 @@ function App() {
             className="tab-list"
             onMouseDown={(e) => {
               if (!e.target.closest(".file")) startDrag(e, dragBoxRef.current, setSelectedFiles)
-              else {
-                startFileDrag(e, setIsFileDragging, dragPreviewRef.current, statesRef)
-              }
             }}
+            onDragStart={(e) => onFileDragStart(e, statesRef)}
+            onDragOver={(e) => onFileDragOver(e, statesRef)}
+            onDragLeave={(e) => onFileDragLeave(e)}
+            onDrop={(e) => onFileDrop(e, statesRef)}
           >
             <Tab key={activeTab} />
           </div>
-          <ul
-            className="file-list-dragging"
-            style={{
-              position: "fixed",
-              left: 0,
-              top: 0,
-              height: "fit-content"
-            }}
-            ref={dragPreviewRef}
-          >
-            {isFileDragging &&
-              sortFiles(getFiles(activeTab), sortingMode, foldersOnTop)
-                .filter((file) => selectedFiles.includes(concatPath(dir, file.name)))
-                .map((item) => <File key={item.name} file={item} tabId={activeTab} />)}
-          </ul>
         </div>
       </div>
       <ContextMenu />

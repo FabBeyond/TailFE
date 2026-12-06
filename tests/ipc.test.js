@@ -9,9 +9,21 @@ import { app, shell } from "electron"
 import { registerIpcHandlers } from "../src/main/ipc.js"
 
 const handlers = {}
+const listeners = {}
 vi.mock("electron", () => ({
   app: { getPath: vi.fn() },
-  ipcMain: { handle: vi.fn((channel, fn) => (handlers[channel] = fn)) },
+  ipcMain: {
+    handle: vi.fn((channel, fn) => (handlers[channel] = fn)),
+    on: vi.fn((channel, fn) => (listeners[channel] = fn))
+  },
+  nativeImage: {
+    createFromPath: vi.fn(() => ({ resize: () => "app-icon" })),
+    createFromBuffer: vi.fn((buffer, options) => ({
+      isEmpty: () => buffer.length === 0,
+      text: buffer.toString(),
+      options
+    }))
+  },
   shell: { trashItem: vi.fn(async () => {}), openPath: vi.fn(async () => "") }
 }))
 vi.mock("node:child_process", () => ({ execFile: vi.fn() }))
@@ -355,5 +367,54 @@ describe("extract-archive", () => {
     await fs.writeFile(join(tmp, "fake.zip"), "definitely not a zip")
     const result = await call("extract-archive", join(tmp, "fake.zip"))
     expect(result.error).toBeTruthy()
+  })
+})
+
+describe("start-drag", () => {
+  const png = (text, scale = 1.5) => ({
+    data: "data:image/png;base64," + Buffer.from(text).toString("base64"),
+    scale
+  })
+  const makeEvent = () => ({ sender: { startDrag: vi.fn() } })
+  const iconOf = (event) => event.sender.startDrag.mock.calls[0][0].icon
+
+  it("starts a native drag with the renderer's icon", () => {
+    const event = makeEvent()
+    listeners["start-drag"](event, ["/home/a.txt", "/home/b.txt"], png("icon"))
+
+    expect(event.sender.startDrag).toHaveBeenCalledWith({
+      file: "/home/a.txt",
+      files: ["/home/a.txt", "/home/b.txt"],
+      icon: expect.objectContaining({ text: "icon", options: { scaleFactor: 1.5 } })
+    })
+  })
+
+  it("keeps the scale factor between 1 and 4", () => {
+    for (const [scale, expected] of [
+      [10, 4],
+      [0.5, 1],
+      ["x", 1]
+    ]) {
+      const event = makeEvent()
+      listeners["start-drag"](event, ["/home/a.txt"], png("icon", scale))
+      expect(iconOf(event).options).toEqual({ scaleFactor: expected })
+    }
+  })
+
+  it("falls back to the app icon for anything but a small PNG", () => {
+    const tooBig = { data: "data:image/png;base64," + "A".repeat(500_000) }
+    for (const image of [undefined, { data: "data:image/svg+xml,<svg/>" }, png(""), tooBig]) {
+      const event = makeEvent()
+      listeners["start-drag"](event, ["/home/a.txt"], image)
+      expect(iconOf(event)).toBe("app-icon")
+    }
+  })
+
+  it("ignores relative paths and bad input", () => {
+    for (const paths of [["../.ssh/id_rsa"], [], "/home/a.txt", [42]]) {
+      const event = makeEvent()
+      listeners["start-drag"](event, paths, png("icon"))
+      expect(event.sender.startDrag).not.toHaveBeenCalled()
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron"
+import { contextBridge, ipcRenderer, webUtils } from "electron"
 
 contextBridge.exposeInMainWorld("api", {
   readDir: (path) => ipcRenderer.invoke("read-dir", path),
@@ -16,5 +16,7 @@ contextBridge.exposeInMainWorld("api", {
   createArchive: (paths, destZip) => ipcRenderer.invoke("create-archive", paths, destZip),
   listDrives: () => ipcRenderer.invoke("list-drives"),
   exists: (path) => ipcRenderer.invoke("exists", path),
+  startDrag: (paths, image) => ipcRenderer.send("start-drag", paths, image),
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   platform: process.platform
 })
