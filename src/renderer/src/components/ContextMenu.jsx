@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { createFolder, deleteFile, openFile } from "../utils/fileActions"
@@ -43,6 +43,7 @@ function ContextMenu() {
   const { updateFolderSetting, folders } = useFolderSettings()
   const dir = getPath(activeTab)
   const isCategorized = folders[dir]?.categorizeDays ?? categorizeDays
+  const [pos, setPos] = useState(null)
 
   useEffect(() => {
     if (!menu) return
@@ -57,6 +58,22 @@ function ContextMenu() {
     window.addEventListener("click", onClick)
     return () => window.removeEventListener("click", onClick)
   }, [menu, setMenu, setSelectedFiles, setActiveTab])
+
+  useLayoutEffect(() => {
+    if (!menu || !menuRef.current) return
+
+    const { width, height } = menuRef.current.getBoundingClientRect()
+    const margin = 8
+
+    let x = menu.x
+    let y = menu.y
+
+    if (x + width > window.innerWidth - margin) x = menu.x - width
+    if (y + height > window.innerHeight - margin) y = menu.y - height
+    x = Math.max(margin, Math.min(x, window.innerWidth - width - margin))
+    y = Math.max(margin, Math.min(y, window.innerHeight - height - margin))
+    setPos({ x, y })
+  }, [menu])
 
   if (!menu) return null
 
@@ -223,7 +240,7 @@ function ContextMenu() {
   return (
     <div
       className="context-menu"
-      style={{ left: menu.x, top: menu.y }}
+      style={{ left: pos?.x ?? menu.x, top: pos?.y ?? menu.y }}
       onMouseLeave={() => {
         setSubmenu(null)
       }}
@@ -252,7 +269,9 @@ function ContextMenu() {
 
                       setSubmenu({
                         submenuId: submenuId,
-                        position: e.currentTarget.getBoundingClientRect().top - menu.y
+                        position:
+                          e.currentTarget.getBoundingClientRect().top -
+                          menuRef.current.getBoundingClientRect().top
                       })
                     }}
                   >
@@ -288,8 +307,27 @@ function ContextMenu() {
 }
 
 function SubMenu({ position, groups, setMenu }) {
+  const ref = useRef(null)
+  const [flipLeft, setFlipLeft] = useState(false)
+  const [offset, setOffset] = useState(position)
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    const parent = el.parentElement.getBoundingClientRect()
+    const { width, height } = el.getBoundingClientRect()
+    const margin = 8
+
+    setFlipLeft(parent.right + width > window.innerWidth - margin)
+    const maxOffset = window.innerHeight - margin - height - parent.top
+    setOffset(Math.max(margin - parent.top, Math.min(position, maxOffset)))
+  }, [position])
+
   return (
-    <div className="context-menu-submenu" style={{ transform: `translateY(${position}px)` }}>
+    <div
+      ref={ref}
+      className={`context-menu-submenu ${flipLeft ? "flip-left" : ""}`}
+      style={{ transform: `translateY(${offset}px)` }}
+    >
       {groups.map((group, idx) => (
         <Fragment key={idx}>
           {idx > 0 && <div className="context-menu-divider"></div>}

@@ -13,6 +13,15 @@
   border-radius: var(--radius-md);
   list-style-type: none;
 }
+.context-menu-submenu {
+  position: absolute;
+  top: 0;
+  left: 100%;
+}
+.context-menu-submenu.flip-left {
+  left: auto;
+  right: 100%;
+}
 .main-menu ul,
 .context-menu-submenu ul {
   display: flex;
