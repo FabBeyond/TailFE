@@ -77,7 +77,9 @@ const settingsSchema = [
         label: "Folders on top",
         desc: "Sort folders before files",
         type: "toggle"
-      }
+      },
+      { type: "label", labe: "SIDEBAR" }
+      // add sidebar stuff to toggle n shi
     ]
   }
 ]

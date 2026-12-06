@@ -74,6 +74,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
       const id = crypto.randomUUID()
       setTabs((prev) => [...prev, { id, path, files: [], history: [path], historyIndex: 0 }])
       loadTab(id, path)
+      return id
     },
     [loadTab]
   )

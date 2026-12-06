@@ -32,6 +32,35 @@ const NORMAL_KEYS = {
     if (states.selectedFiles.length === 0) return
 
     deleteFile(states.selectedFiles, states.refresh, states.showDeleteConfirmation)
+  },
+  H: (states) => {
+    const neighbourId = states.getNeighbourID(states.activeTab, -1)
+
+    if (!neighbourId) return
+    states.setActiveTab(neighbourId)
+  },
+  L: (states) => {
+    const neighbourId = states.getNeighbourID(states.activeTab, 1)
+
+    if (!neighbourId) return
+    states.setActiveTab(neighbourId)
+  },
+  agt: (states) => {
+    const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states
+
+    const entry = getSelectedEntry(activeTab, selectedFiles[0])
+    if (!entry.isDirectory) return
+
+    addTab(concatPath(getPath(activeTab), entry.name))
+  },
+  Agt: (states) => {
+    const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath, setActiveTab } = states
+
+    const entry = getSelectedEntry(activeTab, selectedFiles[0])
+    if (!entry.isDirectory) return
+
+    const newId = addTab(concatPath(getPath(activeTab), entry.name))
+    setActiveTab(newId)
   }
 }
 
