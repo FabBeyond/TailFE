@@ -62,6 +62,11 @@ const EXECUTABLE_EXTENSIONS = [
   "sh",
   "run"
 ]
+const EXTRACT_LIMITS = {
+  maxEntries: 10_000,
+  maxTotalBytes: 10 * 1024 ** 3,
+  maxRatio: 100
+}
 
 const execFileAsync = promisify(execFile)
 
@@ -194,20 +199,48 @@ export function registerIpcHandlers() {
     await fs.cp(oldPath, newPath, { recursive: true })
     if (!copy) await fs.rm(oldPath, { recursive: true })
   })
-  handle("extract-archive", async (path) => {
-    const zipFile = await openPromise(path)
-    for await (let entry of zipFile.eachEntry()) {
-      const destDir = join(dirname(path), basename(path, extname(path)))
-      const outPath = resolve(destDir, entry.fileName)
-      if (!outPath.startsWith(resolve(destDir) + sep)) continue
+  handle("extract-archive", async (path, { force = false } = {}) => {
+    const zipFile = await openPromise(path, { autoClose: false })
+    try {
+      if (zipFile.entryCount > EXTRACT_LIMITS.maxEntries) return { error: "EXIPENTRIES" }
 
-      if (entry.fileName.endsWith("/")) {
-        await fs.mkdir(outPath, { recursive: true })
-        continue
+      const entries = []
+      let total = 0
+      let compressed = 0
+      for await (const entry of zipFile.eachEntry()) {
+        total += entry.uncompressedSize
+        compressed += entry.compressedSize
+        entries.push(entry)
       }
-      await fs.mkdir(dirname(outPath), { recursive: true })
-      const readStream = await zipFile.openReadStreamPromise(entry)
-      await pipeline(readStream, createWriteStream(outPath))
+      if (!force) {
+        const ratio = compressed > 0 ? total / compressed : 0
+        if (total > EXTRACT_LIMITS.maxTotalBytes)
+          return { confirm: `This archive extracts to ${(total / 1024 ** 3).toFixed(1)}GB!` }
+
+        if (ratio > EXTRACT_LIMITS.maxRatio)
+          return {
+            confirm: `This archive is uncompressed ${Math.round(ratio)}:1 which is typical of zip bombs!`
+          }
+      }
+
+      const { bavail, bsize } = await fs.statfs(dirname(path))
+      if (total > bavail * bsize) return { error: "ENOSPC" }
+
+      const destDir = join(dirname(path), basename(path, extname(path)))
+      for (const entry of entries) {
+        const outPath = resolve(destDir, entry.fileName)
+        if (!outPath.startsWith(resolve(destDir) + sep)) continue
+
+        if (entry.fileName.endsWith("/")) {
+          await fs.mkdir(outPath, { recursive: true })
+          continue
+        }
+        await fs.mkdir(dirname(outPath), { recursive: true })
+        const readStream = await zipFile.openReadStreamPromise(entry)
+        await pipeline(readStream, createWriteStream(outPath))
+      }
+    } finally {
+      zipFile.close
     }
   })
   handle("create-archive", async (paths, destZip) => {

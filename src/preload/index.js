@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld("api", {
   saveSettings: (s) => ipcRenderer.invoke("save-config", "settings", s),
   loadFolderSettings: () => ipcRenderer.invoke("load-config", "folder-settings"),
   saveFolderSettings: (s) => ipcRenderer.invoke("save-config", "folder-settings", s),
-  extractArchive: (path) => ipcRenderer.invoke("extract-archive", path),
+  extractArchive: (path, opts) => ipcRenderer.invoke("extract-archive", path, opts),
   createArchive: (paths, destZip) => ipcRenderer.invoke("create-archive", paths, destZip),
   listDrives: () => ipcRenderer.invoke("list-drives"),
   exists: (path) => ipcRenderer.invoke("exists", path),

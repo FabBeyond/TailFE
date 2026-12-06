@@ -18,6 +18,7 @@ import { errorMessage, showToast } from "../utils/toast.js"
 import { concatPath, getCurrentDirName, IS_WIN } from "../utils/paths"
 import { useSettings } from "../hooks/useSettings.jsx"
 import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
+import { confirm } from "../utils/confirmation.js"
 
 function ContextMenu() {
   const { menu, setMenu, setRenaming, setPropertiesShown } = useUI()
@@ -95,7 +96,16 @@ function ContextMenu() {
         icon: FolderArchiveIcon,
         show: isEntry && isArchive,
         action: async () => {
-          const result = await window.api.extractArchive(menu.target)
+          let result = await window.api.extractArchive(menu.target)
+          if (result.confirm) {
+            const ok = await confirm(result.confirm, {
+              title: "Large archive",
+              confirmText: "Extract anyway"
+            })
+            if (!ok) return
+            result = await window.api.extractArchive(menu.target, { force: true })
+          }
+
           if (result.error)
             showToast("Couldn't extract archive", errorMessage(result.error), "error")
           refresh()
