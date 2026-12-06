@@ -5,7 +5,8 @@
 }
 .main-menu,
 .context-menu-submenu {
-  width: 200px;
+  min-width: 200px;
+  width: fit-content;
   height: fit-content;
   padding: 10px 0;
   background-color: var(--menus);

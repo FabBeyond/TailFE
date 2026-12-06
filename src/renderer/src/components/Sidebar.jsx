@@ -91,6 +91,8 @@ function Places() {
           <div
             className="places-entry"
             key={folder ?? location}
+            data-context={fav ? "place" : undefined}
+            data-id={fav ? location : undefined}
             onClick={() => {
               if (!fav) paths[folder] && navigate(activeTab, paths[folder])
               else navigate(activeTab, location)

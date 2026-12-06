@@ -66,6 +66,8 @@ function ContextMenu() {
   const isDriveRoot = IS_WIN && /^[A-Z]:\/$/.test(menu.target)
   const atThisPC = IS_WIN && getPath(activeTab) === "/"
   const isArchive = getFileExtension(menu.target) === "zip"
+  const isFavPlace = !!menu.target && menu.type == "place"
+  const isFav = places.some((place) => place.location === menu.target)
 
   const groups = [
     [
@@ -94,9 +96,9 @@ function ContextMenu() {
         action: () => addTab(menu.target)
       },
       {
-        name: "Add to favourites",
+        name: isFav ? "Remove from favourites" : "Add to favourites",
         icon: StarIcon,
-        show: isDirectory,
+        show: isDirectory || isFavPlace,
         action: () => {
           const existingFav = places.find((place) => place.location === menu.target)
           if (!existingFav) {
