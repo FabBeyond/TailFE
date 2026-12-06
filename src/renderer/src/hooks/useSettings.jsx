@@ -14,7 +14,13 @@ const DEFAULT_SETTINGS = {
   showExecutionConfirmation: true,
   startupPath: "/",
   radiusPercent: 50,
-  categorizeDays: false
+  categorizeDays: false,
+  places: [
+    { name: "Home", icon: "house", folder: "home" },
+    { name: "Documents", icon: "file-text", folder: "documents" },
+    { name: "Downloads", icon: "download", folder: "downloads" },
+    { name: "Pictures", icon: "image", folder: "pictures" }
+  ]
 }
 
 function mergeSettings(saved = {}) {

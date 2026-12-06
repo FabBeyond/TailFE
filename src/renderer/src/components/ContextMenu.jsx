@@ -3,6 +3,7 @@ import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { createFolder, deleteFile, openFile } from "../utils/fileActions"
 import { getFileExtension } from "../utils/fileUtils.js"
+import { getLastPathElement } from "../utils/paths"
 import {
   FolderIcon,
   SquareArrowOutUpRightIcon,
@@ -12,7 +13,8 @@ import {
   FolderArchiveIcon,
   EyeIcon,
   CalendarIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  StarIcon
 } from "lucide-react"
 import { errorMessage, showToast } from "../utils/toast.js"
 import { concatPath, getCurrentDirName, IS_WIN } from "../utils/paths"
@@ -35,7 +37,7 @@ function ContextMenu() {
     refresh,
     tabs
   } = useTabs()
-  const { showDeleteConfirmation, categorizeDays } = useSettings()
+  const { showDeleteConfirmation, categorizeDays, updateSetting, places } = useSettings()
   const menuRef = useRef(null)
   const [submenu, setSubmenu] = useState(null)
   const { updateFolderSetting, folders } = useFolderSettings()
@@ -90,6 +92,30 @@ function ContextMenu() {
         icon: SquareArrowOutUpRightIcon,
         show: isDirectory,
         action: () => addTab(menu.target)
+      },
+      {
+        name: "Add to favourites",
+        icon: StarIcon,
+        show: isDirectory,
+        action: () => {
+          const existingFav = places.find((place) => place.location === menu.target)
+          if (!existingFav) {
+            updateSetting(
+              "places",
+              places.concat({
+                name: getLastPathElement(menu.target),
+                icon: "star",
+                fav: true,
+                location: menu.target
+              })
+            )
+          } else {
+            updateSetting(
+              "places",
+              places.filter((place) => place.location !== menu.target)
+            )
+          }
+        }
       },
       {
         name: "Extract",

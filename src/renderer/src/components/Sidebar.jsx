@@ -5,22 +5,24 @@ import { concatPath, getCurrentDirName, readDirSafe } from "../utils/paths"
 import {
   ChevronRightIcon,
   FolderIcon,
+  HardDriveIcon,
   HouseIcon,
   FileTextIcon,
   ArrowDownToLineIcon,
   ImageIcon,
-  HardDriveIcon
+  StarIcon
 } from "lucide-react"
 import { startResize } from "../utils/resize"
 import { visibleFiles } from "../utils/fileUtils"
 import { showToast } from "../utils/toast"
 
-const PLACES = [
-  { name: "Home", icon: HouseIcon, folder: "home" },
-  { name: "Documents", icon: FileTextIcon, folder: "documents" },
-  { name: "Downloads", icon: ArrowDownToLineIcon, folder: "downloads" },
-  { name: "Pictures", icon: ImageIcon, folder: "pictures" }
-]
+const PLACE_ICONS = {
+  house: HouseIcon,
+  "file-text": FileTextIcon,
+  download: ArrowDownToLineIcon,
+  image: ImageIcon,
+  star: StarIcon
+}
 
 export function Sidebar() {
   const { sidebarWidth, updateSetting } = useSettings()
@@ -67,30 +69,38 @@ function Drives({ drives }) {
 }
 function Places() {
   const [paths, setPaths] = useState({})
+  const { places } = useSettings()
 
   useEffect(() => {
-    PLACES.forEach(({ folder }) => {
+    places.forEach(({ folder }) => {
       window.api.getPath(folder).then((result) => {
+        if (!folder) return
         if (!result.error) setPaths((prev) => ({ ...prev, [folder]: result.path }))
       })
     })
-  }, [])
+  }, [places])
 
   const { activeTab, navigate } = useTabs()
 
   return (
     <div className="places">
       <p>PLACES</p>
-      {PLACES.map(({ name, icon: Icon, folder }) => (
-        <div
-          className="places-entry"
-          key={folder}
-          onClick={() => paths[folder] && navigate(activeTab, paths[folder])}
-        >
-          <Icon />
-          <p>{name}</p>
-        </div>
-      ))}
+      {places.map(({ name, icon: icon, folder, fav, location }) => {
+        const Icon = PLACE_ICONS[icon] ?? FolderIcon
+        return (
+          <div
+            className="places-entry"
+            key={folder ?? location}
+            onClick={() => {
+              if (!fav) paths[folder] && navigate(activeTab, paths[folder])
+              else navigate(activeTab, location)
+            }}
+          >
+            <Icon />
+            <p>{name}</p>
+          </div>
+        )
+      })}
     </div>
   )
 }

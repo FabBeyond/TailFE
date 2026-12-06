@@ -10,6 +10,12 @@ export function removeLastPathElement(path) {
   if (IS_WIN && /^[A-Za-z]:$/.test(newPath)) return newPath + "/"
   return newPath === "" ? "/" : newPath
 }
+export function getLastPathElement(path) {
+  if (IS_WIN && /^[A-Za-z]:\/$/.test(path)) return "/"
+  const newPath = path.slice(path.lastIndexOf("/") + 1, path.length)
+  if (IS_WIN && /^[A-Za-z]:$/.test(newPath)) return newPath + "/"
+  return newPath === "" ? "/" : newPath
+}
 export function hasDirectories(files) {
   files = files.filter((file) => file.isDirectory)
   return files.length > 0
