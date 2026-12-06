@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { app, shell, BrowserWindow } from "electron"
+import { app, BrowserWindow } from "electron"
 import { electronApp, optimizer, is } from "@electron-toolkit/utils"
 import icon from "../../resources/icon.png?asset"
 import { registerIpcHandlers } from "./ipc.js"
@@ -20,8 +20,7 @@ function createWindow() {
     mainWindow.show()
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+  mainWindow.webContents.setWindowOpenHandler(() => {
     return { action: "deny" }
   })
 

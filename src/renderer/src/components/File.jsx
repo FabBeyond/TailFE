@@ -75,7 +75,11 @@ function File({ file, tabId, tabPath }) {
               onCancel={() => setRenaming(false)}
             />
           ) : (
-            <HighlightedName name={file.name} typed={insertMode ? kbdSearchLet : ""} />
+            <FileName
+              name={file.name}
+              isDirectory={file.isDirectory}
+              typed={insertMode ? kbdSearchLet : ""}
+            />
           )}
         </div>
         <div className="file-size" style={{ width: columnWidths.sizeCol }}>
@@ -88,14 +92,31 @@ function File({ file, tabId, tabPath }) {
     </div>
   )
 }
-function HighlightedName({ name, typed }) {
-  if (!typed || !name.startsWith(typed)) {
-    return <p>{name}</p>
+
+function splitName(name, isDirectory) {
+  const dot = name.lastIndexOf(".")
+  if (isDirectory || dot <= 0) return [name, ""]
+  const cut = Math.max(0, dot - 4)
+  return [name.slice(0, cut), name.slice(cut)]
+}
+function FileName({ name, isDirectory, typed }) {
+  const [head, tail] = splitName(name, isDirectory)
+  const matched = typed && name.startsWith(typed) ? typed.length : 0
+
+  const highlight = (text, offset) => {
+    const n = Math.min(Math.max(matched - offset, 0), text.length)
+    return (
+      <>
+        {n > 0 && <span className="insert-typed">{text.slice(0, n)}</span>}
+        {text.slice(n)}
+      </>
+    )
   }
+
   return (
-    <p>
-      <span className="insert-typed">{name.slice(0, typed.length)}</span>
-      {name.slice(typed.length)}
+    <p className="name" title={name}>
+      <span className="name-head">{highlight(head, 0)}</span>
+      <span className="name-tail">{highlight(tail, head.length)}</span>
     </p>
   )
 }

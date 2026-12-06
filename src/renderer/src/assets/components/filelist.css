@@ -142,3 +142,18 @@
   font-size: 20px;
   padding-left: 11px;
 }
+.file p.name {
+  display: flex;
+  min-width: 0;
+  text-overflow: clip;
+}
+.name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.name-tail {
+  flex-shrink: 0;
+  white-space: pre;
+}
