@@ -1,6 +1,6 @@
 import trackPointer from "./pointer.js"
 import { moveFiles } from "./fileActions.js"
-import { IS_WIN, normalizePath, removeLastPathElement } from "./paths.js"
+import { IS_WIN, getCurrentDirName, normalizePath, removeLastPathElement } from "./paths.js"
 import { makeDragIcon } from "./dragIcon.js"
 
 let dropRow = null
@@ -40,7 +40,7 @@ export function onFileDragStart(e, statesRef) {
     setSelectedFiles(paths)
   }
 
-  return makeDragIcon(row.querySelector("svg"), paths.length)
+  return makeDragIcon(row.querySelector("svg"), paths.length, getCurrentDirName(row.dataset.id))
     .then((image) => window.api.startDrag(paths, image))
     .catch(() => window.api.startDrag(paths))
 }

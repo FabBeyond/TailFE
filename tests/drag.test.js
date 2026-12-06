@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { importForPlatform } from "./helpers.js"
 import { moveFiles } from "../src/renderer/src/utils/fileActions.js"
-import { badgeText, makeDragIcon } from "../src/renderer/src/utils/dragIcon.js"
+import { badgeText, fitName, makeDragIcon } from "../src/renderer/src/utils/dragIcon.js"
 
 vi.mock("../src/renderer/src/utils/fileActions.js", () => ({ moveFiles: vi.fn() }))
 vi.mock("../src/renderer/src/utils/dragIcon.js", async (importOriginal) => ({
@@ -99,7 +99,7 @@ describe("onFileDragStart (linux)", async () => {
     await onFileDragStart(e, makeStates())
 
     expect(e.preventDefault).toHaveBeenCalled()
-    expect(makeDragIcon).toHaveBeenCalledWith($("/c").querySelector("svg"), 2)
+    expect(makeDragIcon).toHaveBeenCalledWith($("/c").querySelector("svg"), 2, "c")
     expect(window.api.startDrag).toHaveBeenCalledWith(["/b", "/c"], "icon")
   })
 
@@ -108,7 +108,7 @@ describe("onFileDragStart (linux)", async () => {
     await onFileDragStart(dragEvent($("/a")), states)
 
     expect(states.current.setSelectedFiles).toHaveBeenCalledWith(["/a"])
-    expect(makeDragIcon).toHaveBeenCalledWith(null, 1)
+    expect(makeDragIcon).toHaveBeenCalledWith(null, 1, "a")
     expect(window.api.startDrag).toHaveBeenCalledWith(["/a"], "icon")
   })
 
@@ -134,6 +134,26 @@ describe("badgeText", () => {
     expect(badgeText(7)).toBe("7")
     expect(badgeText(99)).toBe("99")
     expect(badgeText(100)).toBe("99+")
+  })
+})
+
+describe("fitName", () => {
+  const measure = (text) => text.length
+
+  it("keeps names that fit", () => {
+    expect(fitName("clip.mp4", 8, measure)).toBe("clip.mp4")
+  })
+
+  it("shortens the middle and keeps the extension", () => {
+    expect(fitName("Wurmitzer_FictionalTrailer.mp4", 16, measure)).toBe("Wurmitz…iler.mp4")
+  })
+
+  it("shortens the end of names without an extension", () => {
+    expect(fitName("a-very-long-folder", 8, measure)).toBe("a-very-…")
+  })
+
+  it("falls back to an end ellipsis when the extension alone is too wide", () => {
+    expect(fitName("x.averyverylongextension", 8, measure)).toBe("x.avery…")
   })
 })
 
