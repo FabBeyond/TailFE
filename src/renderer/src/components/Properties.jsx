@@ -3,7 +3,7 @@ import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { FileIcon, FolderIcon, XIcon, CopyIcon, CheckIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
-import { bytesToReadable } from "../utils/fileUtils"
+import { bytesToReadable, getPermissionString } from "../utils/fileUtils"
 import { showToast } from "../utils/toast"
 
 const PROPERTIES = [
@@ -30,6 +30,11 @@ const PROPERTIES = [
     Name: "Last Modified",
     Copy: false,
     Data: (file) => timeAgo.format(file.lastModified ?? 0)
+  },
+  {
+    Name: "Permissions",
+    Copy: false,
+    Data: (file) => getPermissionString(file.permissionBits)
   }
 ]
 

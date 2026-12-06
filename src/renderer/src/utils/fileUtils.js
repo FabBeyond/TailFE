@@ -31,3 +31,13 @@ export function getFileExtension(path) {
   const dot = name.lastIndexOf(".")
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ""
 }
+export function getPermissionString(mode) {
+  const type = (mode & 0o170000) === 0o40000 ? "d" : (mode & 0o170000) === 0o120000 ? "l" : "-"
+  const chars = "rwxrwxrwx"
+  let perms = ""
+  for (let i = 0; i < 9; i++) {
+    perms += mode & (1 << (8 - 1)) ? chars[i] : "-"
+  }
+
+  return type + perms
+}
