@@ -200,7 +200,7 @@ export function registerIpcHandlers() {
       }
     }
 
-    await fs.cp(oldPath, newPath, { recursive: true })
+    await fs.cp(oldPath, newPath, { recursive: true, force: false, errorOnExist: true })
     if (!copy) await fs.rm(oldPath, { recursive: true })
   })
   handle("extract-archive", async (path, { force = false } = {}) => {
