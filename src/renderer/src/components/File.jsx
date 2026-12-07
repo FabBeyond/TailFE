@@ -2,13 +2,14 @@ import { createElement, useState } from "react"
 import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
-import { concatPath } from "../utils/paths"
+import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
 import { bytesToReadable } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
 import { confirm } from "../utils/confirmation.js"
+import { showToast } from "../utils/toast.js"
 
 function RenameInput({ initialName, onSubmit, onCancel }) {
   const [name, setName] = useState(initialName)
@@ -72,6 +73,20 @@ function File({ file, tabId, tabPath }) {
               initialName={file.name}
               onSubmit={async (name) => {
                 const newPath = concatPath(tabPath, name)
+                const trimmedName = name.trim()
+                if (
+                  trimmedName === "." ||
+                  trimmedName === ".." ||
+                  trimmedName.includes("/") ||
+                  (IS_WIN && trimmedName.includes("\\"))
+                ) {
+                  showToast(
+                    "Couldn't rename file!",
+                    "File name includes illegal characters",
+                    "error"
+                  )
+                  return
+                }
                 const ok = name && name !== file.name && (await rename(path, newPath, refresh))
                 setRenaming(false)
                 if (ok) setSelectedFiles([newPath])
