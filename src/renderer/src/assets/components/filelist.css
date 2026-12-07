@@ -152,3 +152,19 @@
   flex-shrink: 0;
   white-space: pre;
 }
+.file-icon {
+  display: grid;
+  flex-shrink: 0;
+}
+.file-icon > svg {
+  grid-area: 1 / 1;
+}
+.file svg.file-badge {
+  width: 0.75em;
+  height: 0.75em;
+  align-self: end;
+  justify-self: end;
+  padding: 1px;
+  border-radius: 50%;
+  background-color: var(--background);
+}

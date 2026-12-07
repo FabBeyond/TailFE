@@ -150,7 +150,8 @@ export function registerIpcHandlers() {
           size: stats?.size ?? null,
           lastModified: stats?.mtime ?? null,
           needsExecWarning: needsWarning(join(dirPath, e.name), stats) ?? null,
-          permissionBits: stats && process.platform !== "win32" ? stats.mode & 0o777 : null
+          permissionBits: stats && process.platform !== "win32" ? stats.mode & 0o777 : null,
+          symlink: e.isSymbolicLink()
         }
       })
     )

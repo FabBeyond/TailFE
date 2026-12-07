@@ -3,7 +3,7 @@ import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { concatPath } from "../utils/paths"
-import { FolderIcon } from "lucide-react"
+import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
 import { bytesToReadable } from "../utils/fileUtils.js"
@@ -63,7 +63,10 @@ function File({ file, tabId, tabPath }) {
     >
       <button style={{ fontSize: mainZoom }}>
         <div className="file-name" style={{ width: columnWidths.nameCol }}>
-          {file.isDirectory ? <FolderIcon /> : createElement(getFileIcon(file.name))}
+          <div className="file-icon">
+            {file.isDirectory ? <FolderIcon /> : createElement(getFileIcon(file.name))}
+            {file.symlink && <LinkIcon className="file-badge" />}
+          </div>
           {isRenaming ? (
             <RenameInput
               initialName={file.name}
