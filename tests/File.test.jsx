@@ -14,7 +14,13 @@ vi.mock("../src/renderer/src/utils/fileActions.js", () => ({
 }))
 
 function setup(entry, { selected = [], ...uiOverrides } = {}) {
-  ui = { renaming: false, setRenaming: vi.fn(), insertMode: false, kbdSearchLet: "", ...uiOverrides }
+  ui = {
+    renaming: false,
+    setRenaming: vi.fn(),
+    insertMode: false,
+    kbdSearchLet: "",
+    ...uiOverrides
+  }
   tabs = {
     selectedFiles: selected,
     setSelectedFiles: vi.fn(),
@@ -44,7 +50,12 @@ describe("rendering", () => {
 
   // read-dir returns null size and date for broken symlinks
   it("renders entries with no size or date", () => {
-    const { container } = setup({ name: "link", isDirectory: false, size: null, lastModified: null })
+    const { container } = setup({
+      name: "link",
+      isDirectory: false,
+      size: null,
+      lastModified: null
+    })
     expect(container.querySelector(".file-size").textContent).toBe("")
     expect(container.querySelector(".file-last-modified").textContent).toBe("")
   })
@@ -57,7 +68,11 @@ describe("rendering", () => {
   it("exposes data attributes for the context menu and drag", () => {
     const { container } = setup(dir("docs"))
     const el = container.querySelector(".file")
-    expect(el.dataset).toMatchObject({ context: "file", id: "/home/user/docs", isDirectory: "true" })
+    expect(el.dataset).toMatchObject({
+      context: "file",
+      id: "/home/user/docs",
+      isDirectory: "true"
+    })
   })
 
   it("marks the entry as selected", () => {

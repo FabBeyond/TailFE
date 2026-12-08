@@ -287,12 +287,28 @@ function makeZip(entries) {
     const crc = crc32(data)
     const shared = [u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length)]
     const local = Buffer.concat([
-      u32(0x04034b50), u16(20), ...shared, u16(nameBuf.length), u16(0), nameBuf, data
+      u32(0x04034b50),
+      u16(20),
+      ...shared,
+      u16(nameBuf.length),
+      u16(0),
+      nameBuf,
+      data
     ])
     centrals.push(
       Buffer.concat([
-        u32(0x02014b50), u16(20), u16(20), ...shared, u16(nameBuf.length), u16(0), u16(0),
-        u16(0), u16(0), u32(0), u32(offset), nameBuf
+        u32(0x02014b50),
+        u16(20),
+        u16(20),
+        ...shared,
+        u16(nameBuf.length),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(0),
+        u32(offset),
+        nameBuf
       ])
     )
     locals.push(local)
@@ -301,7 +317,13 @@ function makeZip(entries) {
   const central = Buffer.concat(centrals)
   const count = centrals.length
   const end = Buffer.concat([
-    u32(0x06054b50), u16(0), u16(0), u16(count), u16(count), u32(central.length), u32(offset),
+    u32(0x06054b50),
+    u16(0),
+    u16(0),
+    u16(count),
+    u16(count),
+    u32(central.length),
+    u32(offset),
     u16(0)
   ])
   return Buffer.concat([...locals, central, end])

@@ -32,7 +32,11 @@ beforeEach(() => vi.clearAllMocks())
 describe("breadcrumbs", () => {
   it("shows one button per path segment", () => {
     setup("/home/user/docs")
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["home", "user", "docs"])
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "home",
+      "user",
+      "docs"
+    ])
   })
 
   it("navigates to the clicked segment without opening the address input", () => {

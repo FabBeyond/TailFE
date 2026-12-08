@@ -22,7 +22,11 @@ describe("confirm", () => {
 
   it("accepts custom texts", () => {
     confirm("msg", { title: "T", confirmText: "Delete", cancelText: "Keep" })
-    expect(getConfirmation()).toMatchObject({ title: "T", confirmText: "Delete", cancelText: "Keep" })
+    expect(getConfirmation()).toMatchObject({
+      title: "T",
+      confirmText: "Delete",
+      cancelText: "Keep"
+    })
   })
 
   it.each([true, false])("resolves with the answer %s and closes", async (answer) => {
