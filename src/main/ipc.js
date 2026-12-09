@@ -141,17 +141,30 @@ export function registerIpcHandlers() {
   handle("read-dir", async (dirPath) => {
     if (process.platform === "win32" && dirPath === "/") return listDrives()
     const entries = await fs.readdir(dirPath, { withFileTypes: true })
+
+    return entries.map((e) => ({
+      name: e.name,
+      isDirectory: e.isDirectory(),
+      symlink: e.isSymbolicLink(),
+      size: null,
+      lastModified: null,
+      pending: true
+    }))
+  })
+  handle("stat-entries", async (dirPath, names) => {
     return Promise.all(
-      entries.map(async (e) => {
-        const stats = await fs.stat(join(dirPath, e.name)).catch(() => null)
+      names.map(async (name) => {
+        const path = join(dirPath, name)
+        const stats = await fs.stat(path).catch(() => null)
+
         return {
-          name: e.name,
-          isDirectory: stats?.isDirectory() ?? e.isDirectory(),
+          name: stats.name,
+          isDirectory: stats?.isDirectory() ?? false,
           size: stats?.size ?? null,
           lastModified: stats?.mtime ?? null,
-          needsExecWarning: needsWarning(join(dirPath, e.name), stats) ?? null,
+          needsExecWarning: needsWarning(path, stats) ?? null,
           permissionBits: stats && process.platform !== "win32" ? stats.mode & 0o777 : null,
-          symlink: e.isSymbolicLink()
+          pending: false
         }
       })
     )

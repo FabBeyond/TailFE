@@ -10,6 +10,12 @@ const createInitialTab = (path) => ({
   history: [path],
   historyIndex: 0
 })
+const mergeStats = (files, stats) => {
+  if (!Array.isArray(stats)) return files
+
+  const byName = new Map(stats.map((s) => [s.name, s]))
+  return files.map((f) => (byName.has(f.name) ? { ...f, ...byName.get(f.name) } : f))
+}
 
 export function TabsProvider({ children, startupPath = "/" }) {
   const [initialTab] = useState(() => createInitialTab(normalizePath(startupPath)))
@@ -40,15 +46,34 @@ export function TabsProvider({ children, startupPath = "/" }) {
       showToast("Folder no longer exists", `"${path}" - ${errorMessage(firstError)}`, "error")
     }
 
+    const statsPromise = window.api.statEntries(
+      loadedPath,
+      result.map((f) => f.name)
+    )
+    const early = await Promise.race([statsPromise, new Promise((r) => setTimeout(r, 100))])
+    if (loadIds.current.get(id) !== loadId) return false
+    const files = early ? mergeStats(result, early) : result
+
     setTabs((prev) =>
       prev.map((tab) => {
         if (tab.id !== id) return tab
         const next = update(tab, loadedPath)
-        return next ? { ...next, path: loadedPath, files: result } : tab
+        return next ? { ...next, path: loadedPath, files } : tab
       })
     )
 
-    const existing = new Set(result.map((file) => concatPath(loadedPath, file.name)))
+    if (!early) {
+      statsPromise.then((stats) => {
+        if (loadIds.current.get(id) !== loadId) return
+        setTabs((prev) =>
+          prev.map((t) =>
+            t.id === id && t.path === loadedPath ? { ...t, files: mergeStats(t.files, stats) } : t
+          )
+        )
+      })
+    }
+
+    const existing = new Set(files.map((file) => concatPath(loadedPath, file.name)))
     setSelectedFiles((prev) => {
       const next = prev.filter((p) => removeLastPathElement(p) !== loadedPath || existing.has(p))
       return next.length === prev.length ? prev : next

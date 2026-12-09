@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron"
 
 contextBridge.exposeInMainWorld("api", {
   readDir: (path) => ipcRenderer.invoke("read-dir", path),
+  statEntries: (dirPath, names) => ipcRenderer.invoke("stat-entries", dirPath, names),
   deleteFile: (path) => ipcRenderer.invoke("delete-file", path),
   createFolder: (path) => ipcRenderer.invoke("create-folder", path),
   rename: (path, newPath) => ipcRenderer.invoke("rename", path, newPath),
