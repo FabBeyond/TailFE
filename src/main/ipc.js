@@ -158,12 +158,12 @@ export function registerIpcHandlers() {
         const stats = await fs.stat(path).catch(() => null)
 
         return {
-          name: stats.name,
-          isDirectory: stats?.isDirectory() ?? false,
+          name: name,
+          ...(stats && { isDirectory: stats.isDirectory() }),
           size: stats?.size ?? null,
           lastModified: stats?.mtime ?? null,
           needsExecWarning: needsWarning(path, stats) ?? null,
-          permissionBits: stats && process.platform !== "win32" ? stats.mode & 0o777 : null,
+          permissionBits: stats && process.platform !== "win32" ? stats?.mode & 0o777 : null,
           pending: false
         }
       })
