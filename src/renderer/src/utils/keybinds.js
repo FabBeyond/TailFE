@@ -1,5 +1,5 @@
 import { removeLastPathElement, concatPath } from "./paths"
-import { deleteFile, openFile } from "./fileActions"
+import { createFolder, deleteFile, openFile } from "./fileActions"
 import { answerConfirmation, getConfirmation } from "./confirmation"
 import { moveFocusWithin } from "./focusNav"
 
@@ -45,23 +45,65 @@ const NORMAL_KEYS = {
     if (!neighbourId) return
     states.setActiveTab(neighbourId)
   },
-  agt: (states) => {
-    const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states
-
-    const entry = getSelectedEntry(activeTab, selectedFiles[0])
-    if (!entry.isDirectory) return
-
-    addTab(concatPath(getPath(activeTab), entry.name))
+  a: async (states) => {
+    const { getPath, activeTab, refresh, setSelectedFiles, setRenaming } = states
+    const path = await createFolder(getPath(activeTab), refresh)
+    if (path) {
+      setSelectedFiles([path])
+      setRenaming(true)
+    }
   },
-  Agt: (states) => {
-    const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath, setActiveTab } = states
+  h: (states) => {
+    const { navigate, activeTab, getPath } = states
+    navigate(activeTab, removeLastPathElement(getPath(activeTab)))
+  },
+  l: async (states) => {
+    const { selectedFiles, getSelectedEntry, activeTab, navigate } = states
+
+    const path = selectedFiles[0]
+    const entry = getSelectedEntry(activeTab, path)
+    if (!entry) return
+
+    if (entry.isDirectory) navigate(activeTab, path)
+    else await openFile(path)
+  },
+  gp: (states) => states.setPropertiesShown(true),
+  gc: (states) => {
+    const { selectedFiles, getSelectedEntry, activeTab, setMenu } = states
+    if (!selectedFiles.length) return
 
     const entry = getSelectedEntry(activeTab, selectedFiles[0])
-    if (!entry.isDirectory) return
+    const domEntry = document.querySelector(`.file[data-id="${CSS.escape(selectedFiles[0])}"]`)
 
-    const newId = addTab(concatPath(getPath(activeTab), entry.name))
-    setActiveTab(newId)
+    setMenu({
+      x: domEntry.getBoundingClientRect().left,
+      y: domEntry.getBoundingClientRect().top,
+      type: "file",
+      target: selectedFiles[0],
+      isDirectory: entry.isDirectory
+    })
+  },
+  gs: (states) => {
+    states.setSettingsOpen(true)
   }
+
+  // agt: (states) => {
+  //   const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states
+  //
+  //   const entry = getSelectedEntry(activeTab, selectedFiles[0])
+  //   if (!entry.isDirectory) return
+  //
+  //   addTab(concatPath(getPath(activeTab), entry.name))
+  // },
+  // Agt: (states) => {
+  //   const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath, setActiveTab } = states
+  //
+  //   const entry = getSelectedEntry(activeTab, selectedFiles[0])
+  //   if (!entry.isDirectory) return
+  //
+  //   const newId = addTab(concatPath(getPath(activeTab), entry.name))
+  //   setActiveTab(newId)
+  // }
 }
 
 const NORMAL_NAMED_KEYS = {
