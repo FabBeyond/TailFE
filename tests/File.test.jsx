@@ -2,44 +2,53 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { dir, file } from "./helpers.js"
 import { openFile, rename } from "../src/renderer/src/utils/fileActions.js"
+import { getFileIcon } from "../src/renderer/src/utils/fileIcons.js"
 import { SettingsProvider } from "../src/renderer/src/hooks/useSettings.jsx"
 import File from "../src/renderer/src/components/File.jsx"
 
-let ui, tabs
-vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({ useUI: () => ui }))
-vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))
 vi.mock("../src/renderer/src/utils/fileActions.js", () => ({
   openFile: vi.fn(async () => {}),
   rename: vi.fn(async () => true)
 }))
+vi.mock("../src/renderer/src/utils/fileIcons.js", async (importOriginal) => {
+  const original = await importOriginal()
+  return { ...original, getFileIcon: vi.fn(original.getFileIcon) }
+})
 
-function setup(entry, { selected = [], ...uiOverrides } = {}) {
-  ui = {
-    renaming: false,
+let props
+function rowProps(entry, overrides = {}) {
+  return {
+    file: entry,
+    tabId: "1",
+    tabPath: "/home/user",
+    onSelect: vi.fn(),
+    isSelected: false,
+    isRenaming: false,
     setRenaming: vi.fn(),
-    insertMode: false,
-    kbdSearchLet: "",
-    ...uiOverrides
-  }
-  tabs = {
-    selectedFiles: selected,
-    setSelectedFiles: vi.fn(),
+    typed: "",
     refresh: vi.fn(),
-    navigate: vi.fn()
+    navigate: vi.fn(),
+    ...overrides
   }
-  return render(
-    <SettingsProvider>
-      <File file={entry} tabId="1" tabPath="/home/user" />
-    </SettingsProvider>
-  )
+}
+const row = (p) => (
+  <SettingsProvider>
+    <File {...p} />
+  </SettingsProvider>
+)
+
+function setup(entry, overrides) {
+  props = rowProps(entry, overrides)
+  return render(row(props))
 }
 
 beforeEach(() => vi.clearAllMocks())
 
 describe("rendering", () => {
   it("shows name and readable size for files", () => {
-    setup(file("notes.md", 1500))
-    expect(screen.getByText("notes.md")).toBeTruthy()
+    const { container } = setup(file("notes.md", 1500))
+    expect(container.querySelector(".name").textContent).toBe("notes.md")
+    expect(container.querySelector(".name").title).toBe("notes.md")
     expect(screen.getByText("1.5 KB")).toBeTruthy()
   })
 
@@ -48,7 +57,6 @@ describe("rendering", () => {
     expect(container.querySelector(".file-size").textContent).toBe("")
   })
 
-  // read-dir returns null size and date for broken symlinks
   it("renders entries with no size or date", () => {
     const { container } = setup({
       name: "link",
@@ -76,8 +84,18 @@ describe("rendering", () => {
   })
 
   it("marks the entry as selected", () => {
-    const { container } = setup(file("a.txt"), { selected: ["/home/user/a.txt"] })
+    const { container } = setup(file("a.txt"), { isSelected: true })
     expect(container.querySelector(".file").classList.contains("selected")).toBe(true)
+  })
+
+  it("is not marked as selected otherwise", () => {
+    const { container } = setup(file("a.txt"))
+    expect(container.querySelector(".file").classList.contains("selected")).toBe(false)
+  })
+
+  it("shows a badge for symlinks", () => {
+    const { container } = setup({ ...file("link"), symlink: true })
+    expect(container.querySelector(".file-badge")).not.toBeNull()
   })
 })
 
@@ -85,57 +103,61 @@ describe("clicking", () => {
   it("click selects only this entry", () => {
     setup(file("a.txt"))
     fireEvent.click(screen.getByText("a.txt"))
-    expect(tabs.setSelectedFiles).toHaveBeenCalledWith(["/home/user/a.txt"])
+    expect(props.onSelect).toHaveBeenCalledWith(["/home/user/a.txt"])
   })
 
   it("double-click navigates into folders", () => {
     setup(dir("docs"))
     fireEvent.doubleClick(screen.getByText("docs"))
-    expect(tabs.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
+    expect(props.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
     expect(openFile).not.toHaveBeenCalled()
   })
 
-  it("double-click opens files", () => {
+  it("double-click opens files", async () => {
     setup(file("a.txt"))
     fireEvent.doubleClick(screen.getByText("a.txt"))
-    expect(openFile).toHaveBeenCalledWith("/home/user/a.txt")
-    expect(tabs.navigate).not.toHaveBeenCalled()
+    await waitFor(() => expect(openFile).toHaveBeenCalledWith("/home/user/a.txt"))
+    expect(props.navigate).not.toHaveBeenCalled()
   })
 })
 
-describe("insert mode highlighting", () => {
+describe("typed prefix highlighting", () => {
+  const typedText = (container) =>
+    [...container.querySelectorAll(".insert-typed")].map((el) => el.textContent).join("")
+
   it("highlights the typed prefix", () => {
-    const { container } = setup(file("notes.md"), { insertMode: true, kbdSearchLet: "no" })
-    expect(container.querySelector(".insert-typed").textContent).toBe("no")
+    const { container } = setup(file("notes.md"), { typed: "no" })
+    expect(typedText(container)).toBe("no")
+  })
+
+  it("highlights across the truncation split", () => {
+    const { container } = setup(file("notes.md"), { typed: "notes" })
+    expect(typedText(container)).toBe("notes")
+    expect(container.querySelector(".name").textContent).toBe("notes.md")
   })
 
   it("does not highlight non-matching names", () => {
-    const { container } = setup(file("notes.md"), { insertMode: true, kbdSearchLet: "x" })
+    const { container } = setup(file("notes.md"), { typed: "x" })
     expect(container.querySelector(".insert-typed")).toBeNull()
   })
 
-  it("does not highlight outside insert mode", () => {
-    const { container } = setup(file("notes.md"), { insertMode: false, kbdSearchLet: "no" })
+  it("does not highlight without typed text", () => {
+    const { container } = setup(file("notes.md"))
     expect(container.querySelector(".insert-typed")).toBeNull()
   })
 })
 
 describe("renaming", () => {
-  const renaming = { renaming: true, selected: ["/home/user/a.txt"] }
+  const renaming = { isRenaming: true, isSelected: true }
   const input = () => screen.getByRole("textbox")
 
-  it("shows an input with the current name for the single selected file", () => {
+  it("shows an input with the current name", () => {
     setup(file("a.txt"), renaming)
     expect(input().value).toBe("a.txt")
   })
 
-  it("does not show an input for a multi-selection", () => {
-    setup(file("a.txt"), { renaming: true, selected: ["/home/user/a.txt", "/home/user/b"] })
-    expect(screen.queryByRole("textbox")).toBeNull()
-  })
-
-  it("does not show an input on other entries", () => {
-    setup(file("b.txt"), renaming)
+  it("shows no input when not renaming", () => {
+    setup(file("a.txt"), { isSelected: true })
     expect(screen.queryByRole("textbox")).toBeNull()
   })
 
@@ -144,9 +166,9 @@ describe("renaming", () => {
     fireEvent.change(input(), { target: { value: "b.txt" } })
     fireEvent.keyDown(input(), { key: "Enter" })
 
-    await waitFor(() => expect(ui.setRenaming).toHaveBeenCalledWith(false))
-    expect(rename).toHaveBeenCalledWith("/home/user/a.txt", "/home/user/b.txt", tabs.refresh)
-    expect(tabs.setSelectedFiles).toHaveBeenCalledWith(["/home/user/b.txt"])
+    await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
+    expect(rename).toHaveBeenCalledWith("/home/user/a.txt", "/home/user/b.txt", props.refresh)
+    expect(props.onSelect).toHaveBeenCalledWith(["/home/user/b.txt"])
   })
 
   it("keeps the selection when the rename fails", async () => {
@@ -155,8 +177,8 @@ describe("renaming", () => {
     fireEvent.change(input(), { target: { value: "b.txt" } })
     fireEvent.keyDown(input(), { key: "Enter" })
 
-    await waitFor(() => expect(ui.setRenaming).toHaveBeenCalledWith(false))
-    expect(tabs.setSelectedFiles).not.toHaveBeenCalled()
+    await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
+    expect(props.onSelect).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -167,26 +189,58 @@ describe("renaming", () => {
     fireEvent.change(input(), { target: { value } })
     fireEvent.keyDown(input(), { key: "Enter" })
 
-    await waitFor(() => expect(ui.setRenaming).toHaveBeenCalledWith(false))
+    await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
     expect(rename).not.toHaveBeenCalled()
+  })
+
+  it.each([".", "..", "a/b"])("refuses the illegal name %j", async (value) => {
+    setup(file("a.txt"), renaming)
+    fireEvent.change(input(), { target: { value } })
+    fireEvent.keyDown(input(), { key: "Enter" })
+
+    await Promise.resolve()
+    expect(rename).not.toHaveBeenCalled()
+    expect(props.setRenaming).not.toHaveBeenCalled()
   })
 
   it("Escape cancels", () => {
     setup(file("a.txt"), renaming)
     fireEvent.keyDown(input(), { key: "Escape" })
-    expect(ui.setRenaming).toHaveBeenCalledWith(false)
+    expect(props.setRenaming).toHaveBeenCalledWith(false)
     expect(rename).not.toHaveBeenCalled()
   })
 
   it("blur cancels", () => {
     setup(file("a.txt"), renaming)
     fireEvent.blur(input())
-    expect(ui.setRenaming).toHaveBeenCalledWith(false)
+    expect(props.setRenaming).toHaveBeenCalledWith(false)
   })
 
   it("double-clicking the input does not open the file", () => {
     setup(file("a.txt"), renaming)
     fireEvent.doubleClick(input())
     expect(openFile).not.toHaveBeenCalled()
+  })
+})
+
+describe("memo", () => {
+  const renders = () => vi.mocked(getFileIcon).mock.calls.length
+
+  it("skips re-rendering when the props are unchanged", () => {
+    const { rerender } = setup(file("a.txt"))
+    const before = renders()
+    rerender(row({ ...props }))
+    expect(renders()).toBe(before)
+  })
+
+  it.each([
+    ["isSelected", true],
+    ["isRenaming", true],
+    ["typed", "a"]
+  ])("re-renders when %s changes", (key, value) => {
+    const { rerender } = setup(file("a.txt"))
+    const before = renders()
+    rerender(row({ ...props, [key]: value }))
+    expect(renders()).toBeGreaterThan(before)
   })
 })

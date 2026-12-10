@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useState } from "react"
 import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
+import { useUI } from "../hooks/useUI"
 import { startColumnResize } from "../utils/resize"
 import { sortFiles, visibleFiles } from "../utils/fileUtils.js"
 import File from "./File"
 import { ChevronUp } from "lucide-react"
 import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
+import { concatPath } from "../utils/paths.js"
 
 const COLUMNS = [
   { key: "name", label: "Name", className: "name", widthKey: "nameCol" },
@@ -49,7 +51,9 @@ const DOWNLOADS_CATEGORIES = (t) => {
 function Tab() {
   const { mainZoom, sortingMode, foldersOnTop, showDotFiles, categorizeDays } = useSettings()
   const { folders } = useFolderSettings()
-  const { getFiles, activeTab, getPath } = useTabs()
+  const { getFiles, activeTab, getPath, setSelectedFiles, selectedFiles, navigate, refresh } =
+    useTabs()
+  const { renaming, setRenaming, insertMode, kbdSearchLet } = useUI()
   const dir = getPath(activeTab)
   const folder = folders[dir] ?? {}
   const effectiveSorting = folder.sortingMode ?? sortingMode
@@ -81,6 +85,25 @@ function Tab() {
     ])
   )
 
+  const renderFile = (file) => {
+    const filePath = concatPath(dir, file.name)
+    return (
+      <File
+        key={file.name}
+        file={file}
+        tabId={activeTab}
+        tabPath={dir}
+        onSelect={setSelectedFiles}
+        isSelected={selectedFiles.includes(filePath)}
+        isRenaming={renaming && selectedFiles.length === 1 && selectedFiles[0] === filePath}
+        setRenaming={setRenaming}
+        typed={insertMode && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}
+        refresh={refresh}
+        navigate={navigate}
+      />
+    )
+  }
+
   let filesCategorized
   if (categorizeDaysSetting) {
     filesCategorized = Object.entries(sortedFiles).map(([k, v]) => {
@@ -89,16 +112,12 @@ function Tab() {
       return (
         <Fragment key={k}>
           <FileCategory className="file-category" name={v.label} />
-          {v.files.map((file) => (
-            <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
-          ))}
+          {v.files.map(renderFile)}
         </Fragment>
       )
     })
   } else {
-    filesCategorized = sortFiles(files, effectiveSorting, foldersOnTop).map((file) => (
-      <File key={file.name} file={file} tabId={activeTab} tabPath={dir} />
-    ))
+    filesCategorized = sortFiles(files, effectiveSorting, foldersOnTop).map(renderFile)
   }
 
   return (

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { mockApi } from "./helpers.js"
 import { createFolder, deleteFile, openFile } from "../src/renderer/src/utils/fileActions.js"
 import { showToast } from "../src/renderer/src/utils/toast.js"
@@ -34,9 +34,18 @@ const fileMenu = (target, isDirectory = false) => ({
 const backgroundMenu = { x: 10, y: 20, type: "background", target: null, isDirectory: false }
 const tabMenu = (id) => ({ x: 10, y: 20, type: "tab", target: id, isDirectory: false })
 
-function setup(menu, tabOverrides = {}, { folders = {}, categorizeDays = false } = {}) {
+function setup(
+  menu,
+  tabOverrides = {},
+  { folders = {}, categorizeDays = false, places = [] } = {}
+) {
   ui = { menu, setMenu: vi.fn(), setRenaming: vi.fn(), setPropertiesShown: vi.fn() }
-  globalSettings = { showDeleteConfirmation: true, categorizeDays }
+  globalSettings = {
+    showDeleteConfirmation: true,
+    categorizeDays,
+    places,
+    updateSetting: vi.fn()
+  }
   folderSettings = { folders, updateFolderSetting: vi.fn() }
   tabs = {
     activeTab: "1",
@@ -324,5 +333,30 @@ describe("View submenu", () => {
     setup(backgroundMenu)
     fireEvent.click(document.body)
     expect(ui.setMenu).toHaveBeenCalledWith(null)
+  })
+})
+
+describe("favourites", () => {
+  const fav = { name: "docs", icon: "star", fav: true, location: "/home/user/docs" }
+
+  it("is offered for folders but not files", () => {
+    setup(fileMenu("/home/user/docs", true))
+    expect(itemNames()).toContain("Add to favourites")
+    cleanup()
+    setup(fileMenu("/home/user/a.txt"))
+    expect(itemNames()).not.toContain("Add to favourites")
+  })
+
+  it("adds a folder to the places", () => {
+    const home = { name: "Home", icon: "house", folder: "home" }
+    setup(fileMenu("/home/user/docs", true), {}, { places: [home] })
+    click("Add to favourites")
+    expect(globalSettings.updateSetting).toHaveBeenCalledWith("places", [home, fav])
+  })
+
+  it("removes a folder that already is a favourite", () => {
+    setup(fileMenu("/home/user/docs", true), {}, { places: [fav] })
+    click("Remove from favourites")
+    expect(globalSettings.updateSetting).toHaveBeenCalledWith("places", [])
   })
 })

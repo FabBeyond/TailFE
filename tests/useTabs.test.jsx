@@ -231,3 +231,63 @@ describe("refresh", () => {
     expect(tab(result).path).toBe("/home")
   })
 })
+
+describe("background stats", () => {
+  const stat = (name, size) => ({ name, size, lastModified: new Date(1000), pending: false })
+
+  it("asks for stats of every loaded entry", async () => {
+    const result = await setup()
+    await act(() => result.current.navigate("1", "/home/user"))
+    expect(window.api.statEntries).toHaveBeenLastCalledWith("/home/user", ["notes.md", "todo.md"])
+  })
+
+  it("merges stats that arrive quickly into the first update", async () => {
+    const result = await setup()
+    window.api.statEntries.mockImplementation(async () => [stat("notes.md", 42)])
+
+    await act(() => result.current.navigate("1", "/home/user"))
+
+    expect(tab(result).files).toEqual([
+      { ...file("notes.md"), ...stat("notes.md", 42) },
+      file("todo.md")
+    ])
+  })
+
+  it("shows the listing first and merges slow stats later", async () => {
+    const result = await setup()
+    const slow = deferred()
+    window.api.statEntries.mockImplementation(() => slow.promise)
+
+    await act(() => result.current.navigate("1", "/home/user"))
+    expect(tab(result).files).toEqual(tree["/home/user"])
+
+    await act(async () => slow.resolve([stat("todo.md", 7)]))
+    expect(tab(result).files).toEqual([
+      file("notes.md"),
+      { ...file("todo.md"), ...stat("todo.md", 7) }
+    ])
+  })
+
+  it("drops slow stats when the tab moved on", async () => {
+    const result = await setup()
+    const slow = deferred()
+    window.api.statEntries.mockImplementation((path) =>
+      path === "/home/user" ? slow.promise : Promise.resolve([])
+    )
+
+    await act(() => result.current.navigate("1", "/home/user"))
+    await act(() => result.current.navigate("1", "/home"))
+    await act(async () => slow.resolve([stat("user", 99)]))
+
+    expect(tab(result).files).toEqual(tree["/home"])
+  })
+
+  it("ignores a stats result that is not a list", async () => {
+    const result = await setup()
+    window.api.statEntries.mockImplementation(async () => ({ error: "EACCES" }))
+
+    await act(() => result.current.navigate("1", "/home/user"))
+
+    expect(tab(result).files).toEqual(tree["/home/user"])
+  })
+})

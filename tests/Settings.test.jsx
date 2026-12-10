@@ -4,22 +4,22 @@ import Settings from "../src/renderer/src/components/Settings.jsx"
 import { SettingsProvider, useSettings } from "../src/renderer/src/hooks/useSettings.jsx"
 import { UIProvider } from "../src/renderer/src/hooks/useUI.jsx"
 
-function StoredDeadzone() {
-  const { dragDeadzone } = useSettings()
-  return <output data-testid="stored">{dragDeadzone}</output>
+function StoredZoom() {
+  const { mainZoom } = useSettings()
+  return <output data-testid="stored">{mainZoom}</output>
 }
 
-// dragDeadzone starts at 20 and has min: 1
+// mainZoom (File List Zoom) starts at 20 and has min: 1
 function setup() {
   const { container } = render(
     <SettingsProvider>
       <UIProvider>
         <Settings />
-        <StoredDeadzone />
+        <StoredZoom />
       </UIProvider>
     </SettingsProvider>
   )
-  fireEvent.click(screen.getByText("Behaviour"))
+  fireEvent.click(screen.getByText("View"))
 
   const control = container.querySelector(".number-control")
   const [minus, plus] = control.querySelectorAll("button")

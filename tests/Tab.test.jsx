@@ -1,21 +1,38 @@
+import { useEffect } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { dir, file } from "./helpers.js"
 import { SettingsProvider, useSettings } from "../src/renderer/src/hooks/useSettings.jsx"
-import { UIProvider } from "../src/renderer/src/hooks/useUI.jsx"
+import { UIProvider, useUI } from "../src/renderer/src/hooks/useUI.jsx"
+import { getFileIcon } from "../src/renderer/src/utils/fileIcons.js"
 import { FolderSettingsProvider } from "../src/renderer/src/hooks/useFolderSettings.jsx"
 import Tab from "../src/renderer/src/components/Tab.jsx"
 
 let tabs
 vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))
+vi.mock("../src/renderer/src/utils/fileIcons.js", async (importOriginal) => {
+  const original = await importOriginal()
+  return { ...original, getFileIcon: vi.fn(original.getFileIcon) }
+})
 
-let settings
+const spy = {}
 function SettingsSpy() {
-  settings = useSettings()
+  const value = useSettings()
+  useEffect(() => {
+    spy.settings = value
+  })
   return null
 }
 
-function setup(files, initialSettings, folders) {
+function UISpy() {
+  const value = useUI()
+  useEffect(() => {
+    spy.ui = value
+  })
+  return null
+}
+
+function setup(files, initialSettings, folders, tabOverrides = {}) {
   tabs = {
     activeTab: "1",
     getFiles: () => files,
@@ -23,7 +40,8 @@ function setup(files, initialSettings, folders) {
     selectedFiles: [],
     setSelectedFiles: vi.fn(),
     refresh: vi.fn(),
-    navigate: vi.fn()
+    navigate: vi.fn(),
+    ...tabOverrides
   }
   return render(
     <SettingsProvider initialSettings={initialSettings}>
@@ -31,6 +49,7 @@ function setup(files, initialSettings, folders) {
         <UIProvider>
           <Tab />
           <SettingsSpy />
+          <UISpy />
         </UIProvider>
       </FolderSettingsProvider>
     </SettingsProvider>
@@ -86,16 +105,16 @@ describe("headers", () => {
   it("clicking another column sorts by it ascending", () => {
     const { container } = setup(files)
     fireEvent.click(screen.getByText("Size"))
-    expect(settings.sortingMode).toEqual({ key: "size", desc: false })
+    expect(spy.settings.sortingMode).toEqual({ key: "size", desc: false })
     expect(shownNames(container)).toEqual(["zeta", "a10.txt", "a2.txt", "b.txt"])
   })
 
   it("clicking the active column toggles the direction", () => {
     setup(files)
     fireEvent.click(screen.getByText("Name"))
-    expect(settings.sortingMode).toEqual({ key: "name", desc: true })
+    expect(spy.settings.sortingMode).toEqual({ key: "name", desc: true })
     fireEvent.click(screen.getByText("Name"))
-    expect(settings.sortingMode).toEqual({ key: "name", desc: false })
+    expect(spy.settings.sortingMode).toEqual({ key: "name", desc: false })
   })
 
   it("shows the sort arrow only on the active column", () => {
@@ -115,7 +134,7 @@ describe("headers", () => {
     fireEvent.mouseDown(handle, { clientX: 100 })
     fireEvent.mouseMove(window, { clientX: 150 })
     fireEvent.mouseUp(window)
-    expect(settings.columnWidths).toEqual({ nameCol: 350, sizeCol: 150 })
+    expect(spy.settings.columnWidths).toEqual({ nameCol: 350, sizeCol: 150 })
   })
 })
 
@@ -247,5 +266,88 @@ describe("categorize by date modified", () => {
       { "/somewhere/else": { categorizeDays: true } }
     )
     expect(container.querySelector(".file-category")).toBeNull()
+  })
+})
+
+describe.each([
+  ["flat list", false],
+  ["categorized list", true]
+])("row state in the %s", (_, categorizeDays) => {
+  const entries = [file("a.txt"), file("b.txt"), dir("docs")]
+  const rowFor = (container, name) => container.querySelector(`.file[data-id="/home/user/${name}"]`)
+  const render = (selectedFiles = []) =>
+    setup(entries, { categorizeDays }, undefined, { selectedFiles })
+
+  it("marks only the selected rows", () => {
+    const { container } = render(["/home/user/a.txt"])
+    expect(rowFor(container, "a.txt").classList.contains("selected")).toBe(true)
+    expect(rowFor(container, "b.txt").classList.contains("selected")).toBe(false)
+  })
+
+  it("click selects the row", () => {
+    const { container } = render()
+    fireEvent.click(rowFor(container, "b.txt"))
+    expect(tabs.setSelectedFiles).toHaveBeenCalledWith(["/home/user/b.txt"])
+  })
+
+  it("double-click navigates into folders", () => {
+    const { container } = render()
+    fireEvent.doubleClick(rowFor(container, "docs"))
+    expect(tabs.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
+  })
+
+  it("renames the single selected file", () => {
+    render(["/home/user/a.txt"])
+    act(() => spy.ui.setRenaming(true))
+    const inputs = screen.getAllByRole("textbox")
+    expect(inputs).toHaveLength(1)
+    expect(inputs[0].value).toBe("a.txt")
+  })
+
+  it("does not rename a multi-selection", () => {
+    render(["/home/user/a.txt", "/home/user/b.txt"])
+    act(() => spy.ui.setRenaming(true))
+    expect(screen.queryByRole("textbox")).toBeNull()
+  })
+
+  it("highlights the typed prefix only on matching rows", () => {
+    const { container } = render()
+    act(() => {
+      spy.ui.setInsertMode(true)
+      spy.ui.setKdbSearchLet("a")
+    })
+    const highlighted = [...container.querySelectorAll(".file")]
+      .filter((el) => el.querySelector(".insert-typed"))
+      .map((el) => el.dataset.id)
+    expect(highlighted).toEqual(["/home/user/a.txt"])
+  })
+
+  it("does not highlight outside insert mode", () => {
+    const { container } = render()
+    act(() => spy.ui.setKdbSearchLet("a"))
+    expect(container.querySelector(".insert-typed")).toBeNull()
+  })
+})
+
+describe("re-rendering rows", () => {
+  const entries = [file("a.txt"), file("b.txt"), file("c.txt")]
+  const renders = () => vi.mocked(getFileIcon).mock.calls.length
+
+  it.each([
+    ["flat list", false],
+    ["categorized list", true]
+  ])("typing in insert mode only re-renders matching rows in the %s", (_, categorizeDays) => {
+    setup(entries, { categorizeDays })
+    act(() => spy.ui.setInsertMode(true))
+    const before = renders()
+    act(() => spy.ui.setKdbSearchLet("a"))
+    expect(renders() - before).toBe(1)
+  })
+
+  it("opening an unrelated UI panel does not re-render rows", () => {
+    setup(entries)
+    const before = renders()
+    act(() => spy.ui.setPropertiesShown(true))
+    expect(renders()).toBe(before)
   })
 })

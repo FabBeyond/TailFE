@@ -6,6 +6,7 @@ export function mockApi(overrides = {}) {
   window.api = {
     platform: "linux",
     readDir: vi.fn(async () => []),
+    statEntries: vi.fn(async () => []),
     deleteFile: vi.fn(async () => ({ success: true })),
     createFolder: vi.fn(async (dir) => ({ path: `${dir}/New Folder` })),
     rename: vi.fn(async () => ({ success: true })),

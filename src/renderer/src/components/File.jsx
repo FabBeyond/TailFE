@@ -1,7 +1,5 @@
-import { createElement, useState } from "react"
+import { createElement, useState, memo } from "react"
 import { useSettings } from "../hooks/useSettings"
-import { useTabs } from "../hooks/useTabs"
-import { useUI } from "../hooks/useUI"
 import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
@@ -31,22 +29,30 @@ function RenameInput({ initialName, onSubmit, onCancel }) {
   )
 }
 
-function File({ file, tabId, tabPath }) {
+const File = memo(function File({
+  file,
+  tabId,
+  tabPath,
+  onSelect,
+  isSelected,
+  isRenaming,
+  setRenaming,
+  typed,
+  navigate,
+  refresh
+}) {
   const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation } = useSettings()
-  const { selectedFiles, setSelectedFiles, refresh, navigate } = useTabs()
-  const { renaming, setRenaming, insertMode, kbdSearchLet } = useUI()
 
   const path = concatPath(tabPath, file.name)
-  const isRenaming = renaming && selectedFiles.length === 1 && selectedFiles[0] === path
 
   return (
     <div
-      className={`file ${selectedFiles.includes(path) ? "selected" : ""} ${file.name.startsWith(".") && darkenDotFiles ? "dotfile" : ""}`}
+      className={`file ${isSelected ? "selected" : ""} ${file.name.startsWith(".") && darkenDotFiles ? "dotfile" : ""}`}
       data-context="file"
       data-id={path}
       data-is-directory={file.isDirectory}
       onClick={() => {
-        setSelectedFiles([path])
+        onSelect([path])
       }}
       onDoubleClick={async () => {
         if (file.isDirectory) {
@@ -89,16 +95,12 @@ function File({ file, tabId, tabPath }) {
                 }
                 const ok = name && name !== file.name && (await rename(path, newPath, refresh))
                 setRenaming(false)
-                if (ok) setSelectedFiles([newPath])
+                if (ok) onSelect([newPath])
               }}
               onCancel={() => setRenaming(false)}
             />
           ) : (
-            <FileName
-              name={file.name}
-              isDirectory={file.isDirectory}
-              typed={insertMode ? kbdSearchLet : ""}
-            />
+            <FileName name={file.name} isDirectory={file.isDirectory} typed={typed} />
           )}
         </div>
         <div className="file-size" style={{ width: columnWidths.sizeCol }}>
@@ -110,7 +112,7 @@ function File({ file, tabId, tabPath }) {
       </button>
     </div>
   )
-}
+})
 
 function splitName(name, isDirectory) {
   const dot = name.lastIndexOf(".")

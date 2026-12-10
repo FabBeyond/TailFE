@@ -45,16 +45,28 @@ afterEach(async () => {
 afterAll(() => setPlatform(realPlatform))
 
 describe("read-dir", () => {
-  it("lists entries with type, size and date", async () => {
+  it("lists entries with their type and leaves stats pending", async () => {
     await fs.mkdir(join(tmp, "folder"))
     await fs.writeFile(join(tmp, "a.txt"), "hello")
 
     const entries = await call("read-dir", tmp)
     const byName = Object.fromEntries(entries.map((e) => [e.name, e]))
 
-    expect(byName["folder"].isDirectory).toBe(true)
-    expect(byName["a.txt"]).toMatchObject({ isDirectory: false, size: 5 })
-    expect(byName["a.txt"].lastModified).toBeInstanceOf(Date)
+    expect(byName["folder"]).toMatchObject({ isDirectory: true, symlink: false })
+    expect(byName["a.txt"]).toMatchObject({
+      isDirectory: false,
+      symlink: false,
+      size: null,
+      lastModified: null,
+      pending: true
+    })
+  })
+
+  it("marks symlinks", async () => {
+    await fs.writeFile(join(tmp, "target"), "")
+    await fs.symlink(join(tmp, "target"), join(tmp, "link"))
+    const entries = await call("read-dir", tmp)
+    expect(entries.find((e) => e.name === "link").symlink).toBe(true)
   })
 
   it("falls back to the dirent type for broken symlinks", async () => {
@@ -78,6 +90,61 @@ describe("read-dir", () => {
     expect(Array.isArray(entries)).toBe(true)
     for (const e of entries)
       expect(e).toMatchObject({ name: expect.stringMatching(/^[A-Z]:$/), isDirectory: true })
+  })
+})
+
+describe("stat-entries", () => {
+  it("returns size, date and type for each name in order", async () => {
+    await fs.mkdir(join(tmp, "folder"))
+    await fs.writeFile(join(tmp, "a.txt"), "hello")
+
+    const [a, folder] = await call("stat-entries", tmp, ["a.txt", "folder"])
+
+    expect(a).toMatchObject({ name: "a.txt", isDirectory: false, size: 5, pending: false })
+    expect(a.lastModified).toBeInstanceOf(Date)
+    expect(folder).toMatchObject({ name: "folder", isDirectory: true, pending: false })
+  })
+
+  it("follows symlinks to their target", async () => {
+    await fs.mkdir(join(tmp, "folder"))
+    await fs.symlink(join(tmp, "folder"), join(tmp, "link"))
+    const [link] = await call("stat-entries", tmp, ["link"])
+    expect(link.isDirectory).toBe(true)
+  })
+
+  it("returns nulls without a type for missing entries and broken symlinks", async () => {
+    await fs.symlink(join(tmp, "missing"), join(tmp, "broken"))
+    const entries = await call("stat-entries", tmp, ["broken", "gone"])
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        size: null,
+        lastModified: null,
+        permissionBits: null,
+        pending: false
+      })
+      expect(entry).not.toHaveProperty("isDirectory")
+    }
+  })
+
+  it("flags executable files and executable extensions", async () => {
+    await fs.writeFile(join(tmp, "run"), "")
+    await fs.chmod(join(tmp, "run"), 0o755)
+    await fs.writeFile(join(tmp, "plain"), "")
+    await fs.chmod(join(tmp, "plain"), 0o644)
+    await fs.writeFile(join(tmp, "setup.exe"), "")
+    await fs.chmod(join(tmp, "setup.exe"), 0o644)
+
+    const [run, plain, exe] = await call("stat-entries", tmp, ["run", "plain", "setup.exe"])
+
+    expect(run).toMatchObject({ needsExecWarning: true, permissionBits: 0o755 })
+    expect(plain).toMatchObject({ needsExecWarning: false, permissionBits: 0o644 })
+    expect(exe.needsExecWarning).toBe(true)
+  })
+
+  it("does not flag folders even with the executable bit", async () => {
+    await fs.mkdir(join(tmp, "folder"))
+    const [folder] = await call("stat-entries", tmp, ["folder"])
+    expect(folder.needsExecWarning).toBe(false)
   })
 })
 

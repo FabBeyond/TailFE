@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { dir, file, mockApi } from "./helpers.js"
@@ -13,9 +14,12 @@ const tree = {
   "/home/user": []
 }
 
-let settings
+const spy = {}
 function SettingsSpy() {
-  settings = useSettings()
+  const value = useSettings()
+  useEffect(() => {
+    spy.settings = value
+  })
   return null
 }
 
@@ -127,7 +131,7 @@ describe("resizing", () => {
     fireEvent.mouseDown(container.querySelector(".sidebar-resize-handle"), { clientX: 200 })
     fireEvent.mouseMove(window, { clientX: 260 })
     act(() => fireEvent.mouseUp(window))
-    expect(settings.sidebarWidth).toBe(260)
+    expect(spy.settings.sidebarWidth).toBe(260)
     expect(container.querySelector(".sidebar").style.width).toBe("260px")
   })
 })
