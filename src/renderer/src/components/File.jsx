@@ -4,7 +4,7 @@ import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
-import { bytesToReadable } from "../utils/fileUtils.js"
+import { bytesToReadable, fileTypeLabel } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
 import { confirm } from "../utils/confirmation.js"
 import { showToast } from "../utils/toast.js"
@@ -105,6 +105,9 @@ const File = memo(function File({
         </div>
         <div className="file-size" style={{ width: columnWidths.sizeCol }}>
           {!file.isDirectory && file.size != null && <p>{bytesToReadable(file.size)}</p>}
+        </div>
+        <div className="file-type" style={{ width: columnWidths.typeCol }}>
+          <p>{fileTypeLabel(file)}</p>
         </div>
         <div className="file-last-modified">
           {file.lastModified && <p>{timeAgo.format(file.lastModified)}</p>}

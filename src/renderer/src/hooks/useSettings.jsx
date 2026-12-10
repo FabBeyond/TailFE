@@ -5,7 +5,7 @@ const DEFAULT_SETTINGS = {
   showDotFiles: false,
   darkenDotFiles: true,
   mainZoom: 20,
-  columnWidths: { nameCol: 300, sizeCol: 150 },
+  columnWidths: { nameCol: 300, sizeCol: 150, typeCol: 120 },
   sidebarWidth: 200,
   foldersOnTop: true,
   dragDeadzone: 20,

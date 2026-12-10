@@ -4,7 +4,8 @@ const nullsLast = (x, y, cmp) => (x == null) - (y == null) || (x == null ? 0 : c
 const COMPARE = {
   name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }),
   size: (a, b) => a.size - b.size,
-  modified: (a, b) => a.lastModified - b.lastModified
+  modified: (a, b) => a.lastModified - b.lastModified,
+  type: (a, b) => fileTypeLabel(a).localeCompare(fileTypeLabel(b)) || COMPARE.name(a, b)
 }
 const VALUE = { size: (f) => f.size, modified: (f) => f.lastModified }
 
@@ -37,12 +38,17 @@ export function getFileExtension(path) {
   const dot = name.lastIndexOf(".")
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ""
 }
+export function fileTypeLabel(file) {
+  if (file.isDirectory) return "Folder"
+  const ext = getFileExtension(file.name)
+  return ext ? ext.toUpperCase() : "File"
+}
 export function getPermissionString(mode) {
   const type = (mode & 0o170000) === 0o40000 ? "d" : (mode & 0o170000) === 0o120000 ? "l" : "-"
   const chars = "rwxrwxrwx"
   let perms = ""
   for (let i = 0; i < 9; i++) {
-    perms += mode & (1 << (8 - 1)) ? chars[i] : "-"
+    perms += mode & (1 << (8 - i)) ? chars[i] : "-"
   }
 
   return type + perms

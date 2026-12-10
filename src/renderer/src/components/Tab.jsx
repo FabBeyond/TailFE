@@ -12,6 +12,7 @@ import { concatPath } from "../utils/paths.js"
 const COLUMNS = [
   { key: "name", label: "Name", className: "name", widthKey: "nameCol" },
   { key: "size", label: "Size", className: "size", widthKey: "sizeCol" },
+  { key: "type", label: "Type", className: "type", widthKey: "typeCol" },
   { key: "modified", label: "Last Modified", className: "last-modified" }
 ]
 
