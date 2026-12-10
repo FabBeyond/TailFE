@@ -19,5 +19,11 @@ contextBridge.exposeInMainWorld("api", {
   exists: (path) => ipcRenderer.invoke("exists", path),
   startDrag: (paths, image) => ipcRenderer.send("start-drag", paths, image),
   getPathForFile: (file) => webUtils.getPathForFile(file),
+  setWatchedDirs: (dirs) => ipcRenderer.send("set-watched-dirs", dirs),
+  onDirChanged: (cb) => {
+    const listener = (_e, dir) => cb(dir)
+    ipcRenderer.on("dir-changed", listener)
+    return () => ipcRenderer.removeListener("dir-changed", listener)
+  },
   platform: process.platform
 })

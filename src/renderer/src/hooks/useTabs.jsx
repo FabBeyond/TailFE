@@ -24,6 +24,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const [tabs, setTabs] = useState([initialTab])
   const [treeVersion, setTreeVersion] = useState(0)
   const loadIds = useRef(new Map())
+  const tabsRef = useRef(tabs)
 
   const loadTab = useCallback(async (id, path, update = (tab) => tab, climb = false) => {
     const loadId = (loadIds.current.get(id) ?? 0) + 1
@@ -143,8 +144,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
     },
     [getTab]
   )
-  const refresh = useCallback(() => {
-    tabs.forEach(({ id, path: startPath }) =>
+  const reloadTab = useCallback(
+    (id, startPath) =>
       loadTab(
         id,
         startPath,
@@ -154,10 +155,13 @@ export function TabsProvider({ children, startupPath = "/" }) {
           return { ...tab, history: tab.history.with(tab.historyIndex, loaded) }
         },
         true
-      )
-    )
+      ),
+    [loadTab]
+  )
+  const refresh = useCallback(() => {
+    tabs.forEach((t) => reloadTab(t.id, t.path))
     setTreeVersion((prev) => prev + 1)
-  }, [tabs, loadTab])
+  }, [tabs, reloadTab])
   const moveSelection = useCallback(
     (delta) => {
       const items = [...document.querySelectorAll(".file-list > .file")]
@@ -172,7 +176,6 @@ export function TabsProvider({ children, startupPath = "/" }) {
   )
 
   useEffect(() => {
-    //eslint-disable-next-line react-hooks/set-state-in-effect -- setTabs runs after await
     loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
   }, [loadTab, initialTab])
 
@@ -180,6 +183,25 @@ export function TabsProvider({ children, startupPath = "/" }) {
     setActiveTabState(id)
     setSelectedFiles([])
   }, [])
+  useEffect(() => {
+    loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
+  }, [loadTab, initialTab])
+  useEffect(() => {
+    tabsRef.current = tabs
+  }, [tabs])
+
+  const watchKey = [...new Set(tabs.map((t) => t.path))].join("\0")
+  useEffect(() => {
+    window.api.setWatchedDirs(watchKey ? watchKey.split("\0") : [])
+  }, [watchKey])
+
+  useEffect(
+    () =>
+      window.api.onDirChanged((dir) => {
+        tabsRef.current.filter((t) => t.path === dir).forEach((t) => reloadTab(t.id, dir))
+      }),
+    [reloadTab]
+  )
 
   const value = useMemo(
     () => ({
@@ -200,7 +222,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
       refresh,
       tabs,
       treeVersion,
-      moveSelection
+      moveSelection,
+      reloadTab
     }),
     [
       activeTab,
@@ -219,7 +242,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
       setActiveTab,
       getTab,
       treeVersion,
-      moveSelection
+      moveSelection,
+      reloadTab
     ]
   )
 

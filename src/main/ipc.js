@@ -70,6 +70,7 @@ const EXTRACT_LIMITS = {
 }
 let dragIcon = null
 const PNG_DATA_URL = "data:image/png;base64,"
+const watchers = new Map()
 
 const execFileAsync = promisify(execFile)
 
@@ -135,6 +136,38 @@ function toPosix(path) {
 }
 function isDriveRoot(path) {
   return process.platform === "win32" && /^[A-Za-z]:[\\/]?$/.test(path)
+}
+function setWatchedDirs(sender, dirs) {
+  const wanted = new Set(dirs.filter((d) => !(process.platform === "win32" && d === "/")))
+
+  for (const [dir, w] of watchers) {
+    if (!wanted.has(dir)) {
+      w.watcher.close()
+      clearTimeout(w.timer)
+      watchers.delete(dir)
+    }
+  }
+
+  for (const dir of wanted) {
+    if (watchers.has(dir)) continue
+    try {
+      const entry = { timer: null }
+      const notify = () => {
+        clearTimeout(entry.timer)
+        entry.timer = setTimeout(() => {
+          if (!sender.isDestroyed()) sender.send("dir-changed", dir)
+        }, 150)
+      }
+      entry.watcher = fs.watch(dir, { persistent: false }, notify)
+      entry.watcher.on("error", () => {
+        entry.watcher.close()
+        watchers.delete(dir)
+        notify()
+      })
+      watchers.set(dir, entry)
+      //eslint-disable-next-line
+    } catch {}
+  }
 }
 
 export function registerIpcHandlers() {
@@ -335,4 +368,5 @@ export function registerIpcHandlers() {
     const files = paths.map((p) => resolve(p))
     event.sender.startDrag({ file: files[0], files, icon: image })
   })
+  ipcMain.on("set-watched-dir", (e, dirs) => setWatchedDirs(e.sender, dirs))
 }
