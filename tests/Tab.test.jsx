@@ -120,12 +120,12 @@ describe("headers", () => {
   it("shows the sort arrow only on the active column", () => {
     const { container } = setup(files)
     const headers = [...container.querySelectorAll(".file-header")]
-    expect(headers.map((h) => !!h.querySelector("svg"))).toEqual([true, false, false])
+    expect(headers.map((h) => !!h.querySelector("svg"))).toEqual([true, false, false, false])
   })
 
   it("has resize handles only for sized columns", () => {
     const { container } = setup(files)
-    expect(container.querySelectorAll(".files-headers .resize-handle")).toHaveLength(2)
+    expect(container.querySelectorAll(".files-headers .resize-handle")).toHaveLength(3)
   })
 
   it("dragging a handle resizes that column", () => {
@@ -134,7 +134,7 @@ describe("headers", () => {
     fireEvent.mouseDown(handle, { clientX: 100 })
     fireEvent.mouseMove(window, { clientX: 150 })
     fireEvent.mouseUp(window)
-    expect(spy.settings.columnWidths).toEqual({ nameCol: 350, sizeCol: 150 })
+    expect(spy.settings.columnWidths).toEqual({ nameCol: 350, sizeCol: 150, typeCol: 120 })
   })
 })
 

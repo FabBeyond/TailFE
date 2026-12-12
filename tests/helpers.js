@@ -14,6 +14,8 @@ export function mockApi(overrides = {}) {
     getPath: vi.fn(async (name) => ({ path: `/home/user/${name}` })),
     move: vi.fn(async () => ({ success: true })),
     listDrives: vi.fn(async () => []),
+    setWatchedDirs: vi.fn(),
+    onDirChanged: vi.fn(() => () => {}),
     ...overrides
   }
   return window.api

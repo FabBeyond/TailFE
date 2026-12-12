@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { PlusIcon, MinusIcon, XIcon, RotateCcw } from "lucide-react"
+import { PlusIcon, MinusIcon, XIcon, RotateCcw, ChevronUpIcon, TrashIcon } from "lucide-react"
 import { useSettings } from "../hooks/useSettings"
 import { useUI } from "../hooks/useUI"
 import { normalizePath } from "../utils/paths.js"
@@ -78,12 +78,24 @@ const settingsSchema = [
         desc: "Sort folders before files",
         type: "toggle"
       },
-      { type: "label", labe: "SIDEBAR" }
+      { type: "label", labe: "SIDEBAR" },
       // add sidebar stuff to toggle n shi
+      {
+        key: "typeExclusion",
+        label: "Hidden filetypes",
+        desc: "Hide files depending on their type",
+        type: "exclusion"
+      }
     ]
   }
 ]
-const controls = { toggle: ToggleControl, number: NumberControl, path: PathControl, slider: Slider }
+const controls = {
+  toggle: ToggleControl,
+  number: NumberControl,
+  path: PathControl,
+  slider: Slider,
+  exclusion: ExclusionControl
+}
 
 function Settings() {
   const { setSettingsOpen, settingsOpen } = useUI()
@@ -152,6 +164,71 @@ function SettingsRow({ setting }) {
           className={settings[setting.key] == DEFAULT_SETTINGS[setting.key] ? "disabled" : ""}
         />
       </div>
+    </div>
+  )
+}
+
+function ExclusionControl() {
+  const { updateSetting, ...settings } = useSettings()
+  const curTypeExclusions = settings["typeExclusions"]?.filter((te) => te !== "")
+
+  const [open, setOpen] = useState(true)
+  const [drafts, setDrafts] = useState(curTypeExclusions)
+  const [lastInput, setLastInput] = useState("")
+
+  const update = (newDrafts) => {
+    updateSetting("typeExclusions", newDrafts)
+  }
+  const updateDrafts = (idx, draft) => {
+    const newDrafts = [...drafts]
+    newDrafts[idx] = draft
+    setDrafts(newDrafts)
+    return newDrafts
+  }
+
+  return (
+    <div className={`exclusion-control ${open ? "open" : ""}`}>
+      <ChevronUpIcon onClick={() => setOpen(!open)} />
+      {open && (
+        <>
+          {curTypeExclusions.map((_, idx) => (
+            <div key={idx}>
+              <input
+                value={drafts[idx]}
+                onChange={(e) => updateDrafts(idx, e.target.value)}
+                onBlur={() => {
+                  const newDrafts = drafts.filter((draft) => draft !== "")
+                  if (newDrafts.length === 0) newDrafts.push("")
+
+                  setDrafts(newDrafts)
+                  update(newDrafts)
+                }}
+              />
+              <TrashIcon
+                onClick={() => {
+                  const newDrafts = drafts.filter((draft) => draft !== "")
+                  newDrafts.splice(idx, 1)
+                  if (newDrafts.length === 0) newDrafts.push("")
+
+                  setDrafts(newDrafts)
+                  update(newDrafts)
+                }}
+              />
+            </div>
+          ))}
+          <input
+            value={lastInput}
+            onChange={(e) => setLastInput(e.target.value)}
+            onBlur={() => {
+              if (lastInput === "") return
+
+              const newDrafts = updateDrafts(drafts.length, lastInput)
+              setLastInput("")
+              update(newDrafts)
+            }}
+          />
+        </>
+      )}
     </div>
   )
 }

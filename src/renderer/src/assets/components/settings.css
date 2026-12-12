@@ -85,7 +85,7 @@
 }
 .settings-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   width: 100%;
 }
@@ -165,4 +165,34 @@
   border-radius: 50%;
   background: var(--accent);
   cursor: pointer;
+}
+.exclusion-control {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-color);
+  align-items: flex-end;
+}
+.exclusion-control svg {
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+.exclusion-control svg:hover {
+  background-color: var(--border-raised);
+  border-radius: var(--radius-md);
+}
+.exclusion-control.open > svg {
+  rotate: 180deg;
+}
+.exclusion-control input {
+  border: 2px solid var(--border-raised);
+  background-color: var(--bars-colors);
+  color: var(--text-color);
+  border-radius: var(--radius-md);
+  padding-left: 10px;
+  width: 100%;
+}
+.exclusion-control > div {
+  display: flex;
 }

@@ -72,7 +72,7 @@ describe("useSettings initialSettings", () => {
     const { result } = renderHook(useSettings, {
       wrapper: withInitial({ columnWidths: { nameCol: 500 }, sortingMode: { desc: true } })
     })
-    expect(result.current.columnWidths).toEqual({ nameCol: 500, sizeCol: 150 })
+    expect(result.current.columnWidths).toEqual({ nameCol: 500, sizeCol: 150, typeCol: 120 })
     expect(result.current.sortingMode).toEqual({ key: "name", desc: true })
   })
 

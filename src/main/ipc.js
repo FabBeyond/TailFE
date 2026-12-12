@@ -368,5 +368,5 @@ export function registerIpcHandlers() {
     const files = paths.map((p) => resolve(p))
     event.sender.startDrag({ file: files[0], files, icon: image })
   })
-  ipcMain.on("set-watched-dir", (e, dirs) => setWatchedDirs(e.sender, dirs))
+  ipcMain.on("set-watched-dirs", (e, dirs) => setWatchedDirs(e.sender, dirs))
 }
