@@ -4,12 +4,10 @@ Things to port to other os:
 General todo:
 - add app picker for unknown files
 - permission popup for restricted stuff
-- add status bar
 - searching
 - add context menu stuff in non file list
 - add network stuff like sftp/scp etc.
 - add filetype property in file columns
-- context menu gets cut off at bottom/right
 
 Bugs:
 - General

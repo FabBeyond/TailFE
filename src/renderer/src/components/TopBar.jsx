@@ -54,7 +54,7 @@ function SlashSeparator() {
 
 function TopBar() {
   const { activeTab, moveInHistory, getPath, canMoveHistory, navigate } = useTabs()
-  const { insertMode, pathWriting, setPathWriting, setSettingsOpen } = useUI()
+  const { pathWriting, setPathWriting, setSettingsOpen } = useUI()
   const splitPaths = pathParts(getPath(activeTab))
   const historyMove = canMoveHistory(activeTab)
 
@@ -98,9 +98,6 @@ function TopBar() {
           setPathWriting={setPathWriting}
         />
       )}
-      <div className="mode-indicator">
-        <p>{insertMode ? "INSERT" : "NORMAL"}</p>
-      </div>
       <SettingsIcon onClick={() => setSettingsOpen(true)} />
     </div>
   )

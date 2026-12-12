@@ -19,6 +19,7 @@ import {
 import { handleKeybinds } from "./utils/keybinds.js"
 import Confirmation from "./components/Confirmation.jsx"
 import Settings from "./components/Settings.jsx"
+import StatusBar from "./components/StatusBar.jsx"
 
 function App() {
   const settings = useSettings()
@@ -126,6 +127,7 @@ function App() {
           </div>
         </div>
       </div>
+      <StatusBar />
       <ContextMenu />
       <Toast />
       <Properties />

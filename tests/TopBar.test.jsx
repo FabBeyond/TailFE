@@ -8,7 +8,6 @@ vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs })
 
 function setup(path = "/home/user", { history = {}, ...uiOverrides } = {}) {
   ui = {
-    insertMode: false,
     pathWriting: false,
     setPathWriting: vi.fn(),
     setSettingsOpen: vi.fn(),
@@ -129,12 +128,9 @@ describe("navigation buttons", () => {
 })
 
 describe("other controls", () => {
-  it.each([
-    [false, "NORMAL"],
-    [true, "INSERT"]
-  ])("mode indicator with insertMode=%s shows %s", (insertMode, label) => {
-    setup("/home/user", { insertMode })
-    expect(screen.getByText(label)).toBeTruthy()
+  it("no longer renders the mode indicator", () => {
+    const { container } = setup()
+    expect(container.querySelector(".mode-indicator")).toBeNull()
   })
 
   it("the settings icon opens settings", () => {

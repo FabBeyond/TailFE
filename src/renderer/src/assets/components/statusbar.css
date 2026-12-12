@@ -1,0 +1,27 @@
+.statusbar {
+  height: 50px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 20px;
+  border-top: 2px solid var(--border-raised);
+  gap: 20px;
+}
+.file-count {
+  font-size: 20px;
+  color: var(--text-color);
+}
+.mode-indicator {
+  display: flex;
+  padding: 4px 10px;
+  height: 35px;
+  width: 100px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-faded);
+  color: var(--accent);
+  font-size: 16px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
