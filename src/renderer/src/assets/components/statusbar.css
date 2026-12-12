@@ -25,3 +25,8 @@
   font-weight: 500;
   letter-spacing: 0.06em;
 }
+.seperator {
+  color: var(--text-muted);
+  font-weight: 800;
+  font-size: 20px;
+}

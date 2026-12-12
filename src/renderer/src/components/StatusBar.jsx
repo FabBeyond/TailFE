@@ -4,7 +4,7 @@ import { useSettings } from "../hooks/useSettings"
 import { useUI } from "../hooks/useUI"
 
 function StatusBar() {
-  const { getFiles, activeTab } = useTabs()
+  const { getFiles, activeTab, selectedFiles } = useTabs()
   const { showDotFiles } = useSettings()
   const { insertMode } = useUI()
 
@@ -17,6 +17,12 @@ function StatusBar() {
     <div className="statusbar">
       <p className="file-count">{visibleFiles(files.files, showDotFiles).length} Files</p>
       <p className="file-count">{visibleFiles(files.dirs, showDotFiles).length} Directories</p>
+      {selectedFiles.length != 0 && (
+        <>
+          <p className="seperator">|</p>
+          <p className="file-count">{selectedFiles.length} selected</p>
+        </>
+      )}
       <div style={{ flex: 1 }} />
       <div className="mode-indicator">
         <p>{insertMode ? "INSERT" : "NORMAL"}</p>
