@@ -4,7 +4,7 @@ import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
-import { bytesToReadable, fileTypeLabel } from "../utils/fileUtils.js"
+import { bytesToReadable, fileTypeLabel, getFileExtension } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
 import { confirm } from "../utils/confirmation.js"
 import { showToast } from "../utils/toast.js"
@@ -41,9 +41,18 @@ const File = memo(function File({
   navigate,
   refresh
 }) {
-  const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation } = useSettings()
+  const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation, typeExclusions } =
+    useSettings()
 
   const path = concatPath(tabPath, file.name)
+
+  const trimmedTypeExclusions = typeExclusions.filter((te) => te !== "")
+  if (
+    !file.isDirectory &&
+    trimmedTypeExclusions.length != 0 &&
+    trimmedTypeExclusions.includes("." + getFileExtension(path))
+  )
+    return
 
   return (
     <div
