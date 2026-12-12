@@ -6,7 +6,7 @@ import { useUI } from "../hooks/useUI"
 function StatusBar() {
   const { getFiles, activeTab, selectedFiles } = useTabs()
   const { showDotFiles } = useSettings()
-  const { insertMode } = useUI()
+  const { curMode } = useUI()
 
   const files = { files: [], dirs: [] }
   getFiles(activeTab).map((file) =>
@@ -25,7 +25,7 @@ function StatusBar() {
       )}
       <div style={{ flex: 1 }} />
       <div className="mode-indicator">
-        <p>{insertMode ? "INSERT" : "NORMAL"}</p>
+        <p>{curMode === "insert" ? "INSERT" : "NORMAL"}</p>
       </div>
     </div>
   )

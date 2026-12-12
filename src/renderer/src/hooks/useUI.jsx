@@ -7,7 +7,7 @@ export function UIProvider({ children }) {
   const [renaming, setRenaming] = useState(false)
   const [propertiesShown, setPropertiesShown] = useState(false)
   const [pathWriting, setPathWriting] = useState(false)
-  const [insertMode, setInsertMode] = useState(false)
+  const [curMode, setCurMode] = useState("normal")
   const [kbdSearchLet, setKdbSearchLet] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -21,14 +21,14 @@ export function UIProvider({ children }) {
       setPropertiesShown,
       pathWriting,
       setPathWriting,
-      insertMode,
-      setInsertMode,
+      curMode,
+      setCurMode,
       kbdSearchLet,
       setKdbSearchLet,
       settingsOpen,
       setSettingsOpen
     }),
-    [menu, renaming, propertiesShown, pathWriting, insertMode, kbdSearchLet, settingsOpen]
+    [menu, renaming, propertiesShown, pathWriting, curMode, kbdSearchLet, settingsOpen]
   )
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>

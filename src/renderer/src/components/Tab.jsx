@@ -54,7 +54,7 @@ function Tab() {
   const { folders } = useFolderSettings()
   const { getFiles, activeTab, getPath, setSelectedFiles, selectedFiles, navigate, refresh } =
     useTabs()
-  const { renaming, setRenaming, insertMode, kbdSearchLet } = useUI()
+  const { renaming, setRenaming, curMode, kbdSearchLet } = useUI()
   const dir = getPath(activeTab)
   const folder = folders[dir] ?? {}
   const effectiveSorting = folder.sortingMode ?? sortingMode
@@ -98,7 +98,7 @@ function Tab() {
         isSelected={selectedFiles.includes(filePath)}
         isRenaming={renaming && selectedFiles.length === 1 && selectedFiles[0] === filePath}
         setRenaming={setRenaming}
-        typed={insertMode && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}
+        typed={curMode === "insert" && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}
         refresh={refresh}
         navigate={navigate}
       />

@@ -8,7 +8,7 @@ let typedChars = ""
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"])
 
 const NORMAL_KEYS = {
-  i: ({ setInsertMode }) => setInsertMode(true),
+  i: ({ setCurMode }) => setCurMode("insert"),
   I: ({ setPathWriting }) => setPathWriting(true),
   ",": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev - 2),
   ".": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev + 2),
@@ -122,12 +122,12 @@ const NORMAL_NAMED_KEYS = {
 }
 
 const INSERT_KEYS = {
-  Escape: ({ setInsertMode, setKdbSearchLet }) => {
-    setInsertMode(false)
+  Escape: ({ setCurMode, setKdbSearchLet }) => {
+    setCurMode("normal")
     setKdbSearchLet("")
   },
   Backspace: ({ kbdSearchLet, setKdbSearchLet }) => setKdbSearchLet(kbdSearchLet.slice(0, -1)),
-  Enter: ({ kbdSearchLet, setKdbSearchLet, setInsertMode, activeTab, getPath, navigate }) => {
+  Enter: ({ kbdSearchLet, setKdbSearchLet, setCurMode, activeTab, getPath, navigate }) => {
     if (kbdSearchLet === "") return
 
     let newPath = getPath(activeTab)
@@ -137,7 +137,7 @@ const INSERT_KEYS = {
       }
     } else {
       newPath = concatPath(newPath, kbdSearchLet)
-      setInsertMode(false)
+      setCurMode("normal")
     }
     navigate(activeTab, newPath)
     setKdbSearchLet("")
@@ -179,9 +179,9 @@ export function handleKeybinds(e, states) {
     return
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return
-  const { insertMode, kbdSearchLet, setKdbSearchLet } = states
+  const { curMode, kbdSearchLet, setKdbSearchLet } = states
 
-  if (insertMode) {
+  if (curMode === "insert") {
     const action = INSERT_KEYS[e.key]
     if (action) {
       e.preventDefault()
