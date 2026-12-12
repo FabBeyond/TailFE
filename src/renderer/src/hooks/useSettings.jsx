@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 
 const SettingsContext = createContext(null)
 const DEFAULT_SETTINGS = {
+  completedSetup: false,
   showDotFiles: false,
   darkenDotFiles: true,
   mainZoom: 20,

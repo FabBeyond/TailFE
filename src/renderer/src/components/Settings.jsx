@@ -87,9 +87,23 @@ const settingsSchema = [
         type: "exclusion"
       }
     ]
+  },
+  {
+    id: "misc",
+    label: "Misc",
+    settings: [
+      { type: "label", label: "GENERAL" },
+      {
+        key: "completedSetup",
+        label: "Completed settings setup",
+        desc: "Wether the settings setup has been completed",
+        type: "toggle"
+      }
+    ]
   }
 ]
-const controls = {
+//eslint-disable-next-line
+export const controls = {
   toggle: ToggleControl,
   number: NumberControl,
   path: PathControl,

@@ -1,0 +1,69 @@
+.setup-screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: fit-content;
+  background-color: var(--menus);
+  border: 2px solid var(--border-raised);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+  align-items: center;
+  gap: 30px;
+  justify-content: space-between;
+  border-radius: var(--radius-md);
+}
+.setup-start-title {
+  color: var(--text-color);
+  font-size: 35px;
+  font-weight: 800;
+}
+.setup-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.split-button {
+  width: 290px;
+  height: 75px;
+  font-weight: 600;
+  border: 2px solid var(--border-raised);
+  background-color: var(--bars-colors);
+  color: var(--text-color);
+  font-size: 35px;
+}
+.split-button.selected {
+  background-color: var(--accent);
+  color: var(--bars-colors);
+}
+.split-button:hover {
+  background-color: var(--accent-faded);
+}
+.split-button.first {
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.split-button.second {
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+.setup-move-button {
+  width: 200px;
+  height: 60px;
+  font-weight: 600;
+  border: 2px solid var(--border-raised);
+  background-color: var(--bars-colors);
+  color: var(--text-color);
+  font-size: 30px;
+  border-radius: var(--radius-md);
+}
+.setup-next-button:hover {
+  background-color: var(--accent-faded);
+}
+.setup-mid-title {
+  color: var(--text-color);
+  font-size: 25px;
+  font-weight: 600;
+}

@@ -20,6 +20,7 @@ import { handleKeybinds } from "./utils/keybinds.js"
 import Confirmation from "./components/Confirmation.jsx"
 import Settings from "./components/Settings.jsx"
 import StatusBar from "./components/StatusBar.jsx"
+import SetupScreen from "./components/SetupScreen.jsx"
 
 function App() {
   const settings = useSettings()
@@ -80,6 +81,20 @@ function App() {
   const radiusSM = 10 * scale
   const radiusMD = 20 * scale
   const radiusLG = 30 * scale
+
+  if (!settings.completedSetup)
+    return (
+      <div
+        className="app"
+        style={{
+          "--radius-sm": radiusSM + "px",
+          "--radius-md": radiusMD + "px",
+          "--radius-lg": radiusLG + "px"
+        }}
+      >
+        <SetupScreen />
+      </div>
+    )
 
   return (
     <div
