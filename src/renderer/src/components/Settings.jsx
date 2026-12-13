@@ -81,7 +81,7 @@ const settingsSchema = [
       { type: "label", labe: "SIDEBAR" },
       // add sidebar stuff to toggle n shi
       {
-        key: "typeExclusion",
+        key: "typeExclusions",
         label: "Hidden filetypes",
         desc: "Hide files depending on their type",
         type: "exclusion"
@@ -164,6 +164,8 @@ function SettingsRow({ setting }) {
     return <p className="settings-title">{setting.label}</p>
   }
   const Control = controls[setting.type]
+  const isDefault =
+    JSON.stringify(settings[setting.key]) === JSON.stringify(DEFAULT_SETTINGS[setting.key])
 
   return (
     <div className="settings-row">
@@ -175,7 +177,7 @@ function SettingsRow({ setting }) {
         <Control setting={setting} />
         <RotateCcw
           onClick={() => updateSetting(setting.key, DEFAULT_SETTINGS[setting.key])}
-          className={settings[setting.key] == DEFAULT_SETTINGS[setting.key] ? "disabled" : ""}
+          className={isDefault ? "disabled" : ""}
         />
       </div>
     </div>
@@ -189,6 +191,12 @@ function ExclusionControl() {
   const [open, setOpen] = useState(true)
   const [drafts, setDrafts] = useState(curTypeExclusions)
   const [lastInput, setLastInput] = useState("")
+
+  const [seen, setSeen] = useState(settings.typeExclusions)
+  if (settings.typeExclusions !== seen) {
+    setSeen(settings.typeExclusions)
+    setDrafts(curTypeExclusions)
+  }
 
   const update = (newDrafts) => {
     updateSetting("typeExclusions", newDrafts)
