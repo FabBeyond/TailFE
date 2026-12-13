@@ -56,7 +56,7 @@ describe("keyboard", () => {
   // keydown as the window listener sees it: the target is whatever has focus
   function press(key, states = {}) {
     const event = { key, target: document.activeElement, preventDefault: vi.fn() }
-    act(() => handleKeybinds(event, { insertMode: false, selectedFiles: [], ...states }))
+    act(() => handleKeybinds(event, { curMode: "normal", selectedFiles: [], ...states }))
     return event
   }
 

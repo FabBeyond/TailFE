@@ -25,7 +25,7 @@ function StatusBar() {
       )}
       <div style={{ flex: 1 }} />
       <div className="mode-indicator">
-        <p>{curMode === "insert" ? "INSERT" : "NORMAL"}</p>
+        <p>{curMode.toUpperCase()}</p>
       </div>
     </div>
   )

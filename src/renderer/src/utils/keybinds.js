@@ -9,6 +9,10 @@ const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "A
 
 const NORMAL_KEYS = {
   i: ({ setCurMode }) => setCurMode("insert"),
+  v: ({ setCurMode, resetVisual }) => {
+    resetVisual()
+    setCurMode("visual")
+  },
   I: ({ setPathWriting }) => setPathWriting(true),
   ",": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev - 2),
   ".": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev + 2),
@@ -144,6 +148,34 @@ const INSERT_KEYS = {
   }
 }
 
+const VISUAL_KEYS = {
+  ...NORMAL_KEYS,
+  v: ({ setCurMode }) => setCurMode("normal"),
+  j: (states) => states.expandSelection(1),
+  k: (states) => states.expandSelection(-1)
+}
+
+const VISUAL_NAMED_KEYS = {
+  ...NORMAL_NAMED_KEYS,
+  Escape: ({ setCurMode }) => setCurMode("normal")
+}
+
+function runSequence(e, states, keymap) {
+  typedChars += e.key
+  const action = keymap[typedChars]
+  if (action) {
+    e.preventDefault()
+    typedChars = ""
+    action(states)
+  } else if (!Object.keys(keymap).some((k) => k.startsWith(typedChars))) {
+    typedChars = ""
+    if (keymap[e.key]) {
+      e.preventDefault()
+      keymap[e.key](states)
+    }
+  }
+}
+
 function handleOverlay(
   e,
   { menu, setMenu, propertiesShown, setPropertiesShown, settingsOpen, setSettingsOpen }
@@ -191,9 +223,10 @@ export function handleKeybinds(e, states) {
   }
 
   if (MODIFIER_KEYS.has(e.key)) return
+  const visual = curMode === "visual"
   if (e.key.length > 1) {
     typedChars = ""
-    const action = NORMAL_NAMED_KEYS[e.key]
+    const action = (visual ? VISUAL_NAMED_KEYS : NORMAL_NAMED_KEYS)[e.key]
     if (action) {
       e.preventDefault()
       action(states)
@@ -201,17 +234,5 @@ export function handleKeybinds(e, states) {
     return
   }
 
-  typedChars += e.key
-  const action = NORMAL_KEYS[typedChars]
-  if (action) {
-    e.preventDefault()
-    typedChars = ""
-    action(states)
-  } else if (!Object.keys(NORMAL_KEYS).some((k) => k.startsWith(typedChars))) {
-    typedChars = ""
-    if (NORMAL_KEYS[e.key]) {
-      e.preventDefault()
-      NORMAL_KEYS[e.key](states)
-    }
-  }
+  runSequence(e, states, visual ? VISUAL_KEYS : NORMAL_KEYS)
 }

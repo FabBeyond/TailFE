@@ -13,7 +13,7 @@ afterEach(() => answerConfirmation(false))
 
 // presses keys one after another against the same states; returns the events
 function keys(list, states = {}) {
-  const shared = { insertMode: false, activeTab: "1", selectedFiles: [], ...states }
+  const shared = { curMode: "normal", activeTab: "1", selectedFiles: [], ...states }
   return list.map((key) => {
     const event = { key, target: document.body, preventDefault: vi.fn() }
     handleKeybinds(event, shared)
@@ -24,7 +24,7 @@ function keys(list, states = {}) {
 function press(key, states = {}, event = {}) {
   handleKeybinds(
     { key, target: document.body, preventDefault: vi.fn(), ...event },
-    { insertMode: false, activeTab: "1", selectedFiles: [], ...states }
+    { curMode: "normal", activeTab: "1", selectedFiles: [], ...states }
   )
 }
 
@@ -174,10 +174,10 @@ describe("normal mode keys", () => {
   })
 
   it("i enters insert mode and I edits the path", () => {
-    const setInsertMode = vi.fn()
+    const setCurMode = vi.fn()
     const setPathWriting = vi.fn()
-    keys(["i", "I"], { setInsertMode, setPathWriting })
-    expect(setInsertMode).toHaveBeenCalledWith(true)
+    keys(["i", "I"], { setCurMode, setPathWriting })
+    expect(setCurMode).toHaveBeenCalledWith("insert")
     expect(setPathWriting).toHaveBeenCalledWith(true)
   })
 
@@ -289,10 +289,10 @@ describe("dd", () => {
 
 describe("insert mode", () => {
   const insert = (overrides = {}) => ({
-    insertMode: true,
+    curMode: "insert",
     kbdSearchLet: "",
     setKdbSearchLet: vi.fn(),
-    setInsertMode: vi.fn(),
+    setCurMode: vi.fn(),
     navigate: vi.fn(),
     getPath: () => "/home/user",
     moveSelection: vi.fn(),
@@ -327,7 +327,7 @@ describe("insert mode", () => {
   it("Escape leaves insert mode and clears the search", () => {
     const states = insert({ kbdSearchLet: "docs" })
     keys(["Escape"], states)
-    expect(states.setInsertMode).toHaveBeenCalledWith(false)
+    expect(states.setCurMode).toHaveBeenCalledWith("normal")
     expect(states.setKdbSearchLet).toHaveBeenCalledWith("")
   })
 
@@ -341,7 +341,7 @@ describe("insert mode", () => {
     const states = insert({ kbdSearchLet: "docs" })
     keys(["Enter"], states)
     expect(states.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
-    expect(states.setInsertMode).toHaveBeenCalledWith(false)
+    expect(states.setCurMode).toHaveBeenCalledWith("normal")
     expect(states.setKdbSearchLet).toHaveBeenCalledWith("")
   })
 
@@ -349,13 +349,95 @@ describe("insert mode", () => {
     const states = insert({ kbdSearchLet: ".." })
     keys(["Enter"], states)
     expect(states.navigate).toHaveBeenCalledWith("1", "/")
-    expect(states.setInsertMode).not.toHaveBeenCalled()
+    expect(states.setCurMode).not.toHaveBeenCalled()
   })
 
   it("a name starting with a dot opens that folder", () => {
     const states = insert({ kbdSearchLet: ".config" })
     keys(["Enter"], states)
     expect(states.navigate).toHaveBeenCalledWith("1", "/home/user/.config")
+  })
+})
+
+describe("visual mode", () => {
+  const visual = (overrides = {}) => ({
+    curMode: "visual",
+    setCurMode: vi.fn(),
+    expandSelection: vi.fn(),
+    moveSelection: vi.fn(),
+    setSelectedFiles: vi.fn(),
+    selectedFiles: ["/home/a.txt"],
+    ...overrides
+  })
+
+  it("v in normal mode resets the visual anchor and enters visual mode", () => {
+    const setCurMode = vi.fn()
+    const resetVisual = vi.fn()
+    keys(["v"], { setCurMode, resetVisual })
+    expect(resetVisual).toHaveBeenCalledTimes(1)
+    expect(setCurMode).toHaveBeenCalledWith("visual")
+  })
+
+  it("v in visual mode does not reset the anchor", () => {
+    const states = visual({ resetVisual: vi.fn() })
+    keys(["v"], states)
+    expect(states.resetVisual).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["j", 1],
+    ["k", -1]
+  ])("%s extends the selection instead of moving it", (key, delta) => {
+    const states = visual()
+    keys([key], states)
+    expect(states.expandSelection).toHaveBeenCalledWith(delta)
+    expect(states.moveSelection).not.toHaveBeenCalled()
+  })
+
+  it("v leaves visual mode", () => {
+    const states = visual()
+    keys(["v"], states)
+    expect(states.setCurMode).toHaveBeenCalledWith("normal")
+  })
+
+  it("Escape leaves visual mode and keeps the selection", () => {
+    const states = visual()
+    keys(["Escape"], states)
+    expect(states.setCurMode).toHaveBeenCalledWith("normal")
+    expect(states.setSelectedFiles).not.toHaveBeenCalled()
+  })
+
+  it("runs each key only once", () => {
+    const states = visual()
+    keys(["j"], states)
+    expect(states.expandSelection).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [["g", "g"], -Infinity],
+    [["G"], Infinity]
+  ])("normal-mode sequence %j still works", (list, delta) => {
+    const states = visual()
+    keys(list, states)
+    expect(states.moveSelection).toHaveBeenCalledWith(delta)
+  })
+
+  it("a single g waits for the second one", () => {
+    const states = visual()
+    keys(["g"], states)
+    expect(states.moveSelection).not.toHaveBeenCalled()
+  })
+
+  it("a lone modifier does not break a sequence", () => {
+    const states = visual()
+    keys(["g", "Shift", "g"], states)
+    expect(states.moveSelection).toHaveBeenCalledWith(-Infinity)
+  })
+
+  it("normal-mode named keys still work", () => {
+    const states = visual({ setRenaming: vi.fn() })
+    keys(["F2"], states)
+    expect(states.setRenaming).toHaveBeenCalledWith(true)
   })
 })
 
@@ -372,7 +454,7 @@ describe("with an overlay open", () => {
     setSettingsOpen: vi.fn(),
     moveSelection: vi.fn(),
     navigate: vi.fn(),
-    setInsertMode: vi.fn(),
+    setCurMode: vi.fn(),
     setKdbSearchLet: vi.fn(),
     ...overrides
   })
@@ -400,7 +482,7 @@ describe("with an overlay open", () => {
   })
 
   it("typing in insert mode does not reach the search", () => {
-    const states = withOverlay({ settingsOpen: true }, { insertMode: true, kbdSearchLet: "" })
+    const states = withOverlay({ settingsOpen: true }, { curMode: "insert", kbdSearchLet: "" })
     keys(["a"], states)
     expect(states.setKdbSearchLet).not.toHaveBeenCalled()
   })

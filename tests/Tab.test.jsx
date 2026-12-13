@@ -313,7 +313,7 @@ describe.each([
   it("highlights the typed prefix only on matching rows", () => {
     const { container } = render()
     act(() => {
-      spy.ui.setInsertMode(true)
+      spy.ui.setCurMode("insert")
       spy.ui.setKdbSearchLet("a")
     })
     const highlighted = [...container.querySelectorAll(".file")]
@@ -338,7 +338,7 @@ describe("re-rendering rows", () => {
     ["categorized list", true]
   ])("typing in insert mode only re-renders matching rows in the %s", (_, categorizeDays) => {
     setup(entries, { categorizeDays })
-    act(() => spy.ui.setInsertMode(true))
+    act(() => spy.ui.setCurMode("insert"))
     const before = renders()
     act(() => spy.ui.setKdbSearchLet("a"))
     expect(renders() - before).toBe(1)

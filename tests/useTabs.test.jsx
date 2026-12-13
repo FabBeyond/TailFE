@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { deferred, dir, file, mockApi } from "./helpers.js"
 import { showToast } from "../src/renderer/src/utils/toast.js"
@@ -168,6 +168,91 @@ describe("tabs", () => {
     act(() => result.current.setActiveTab(result.current.tabs[1].id))
     expect(result.current.activeTab).toBe(result.current.tabs[1].id)
     expect(result.current.selectedFiles).toEqual([])
+  })
+})
+
+describe("expandSelection", () => {
+  const ids = ["/a", "/b", "/c", "/d", "/e"]
+  let list
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+    list = document.createElement("div")
+    list.className = "file-list"
+    for (const id of ids) {
+      const el = document.createElement("div")
+      el.className = "file"
+      el.dataset.id = id
+      list.append(el)
+    }
+    document.body.append(list)
+  })
+  afterEach(() => list.remove())
+
+  async function startAt(id) {
+    const result = await setup()
+    act(() => result.current.setSelectedFiles([id]))
+    act(() => result.current.resetVisual())
+    return result
+  }
+  const expand = (result, ...deltas) =>
+    deltas.forEach((d) => act(() => result.current.expandSelection(d)))
+
+  it("extends one row per press downwards", async () => {
+    const result = await startAt("/b")
+    expand(result, 1)
+    expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+    expand(result, 1)
+    expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+  })
+
+  it("extends upwards from the anchor", async () => {
+    const result = await startAt("/d")
+    expand(result, -1, -1)
+    expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+  })
+
+  it("shrinks back across the anchor", async () => {
+    const result = await startAt("/c")
+    expand(result, 1, -1, -1)
+    expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+  })
+
+  it("clamps at the top so one press reverses direction", async () => {
+    const result = await startAt("/b")
+    expand(result, -1, -1, -1)
+    expect(result.current.selectedFiles).toEqual(["/a", "/b"])
+    expand(result, 1)
+    expect(result.current.selectedFiles).toEqual(["/b"])
+  })
+
+  it("clamps at the bottom so one press reverses direction", async () => {
+    const result = await startAt("/d")
+    expand(result, 1, 1, 1)
+    expect(result.current.selectedFiles).toEqual(["/d", "/e"])
+    expand(result, -1)
+    expect(result.current.selectedFiles).toEqual(["/d"])
+  })
+
+  it("resetVisual anchors at the current selection again", async () => {
+    const result = await startAt("/a")
+    expand(result, 1)
+    act(() => result.current.setSelectedFiles(["/d"]))
+    act(() => result.current.resetVisual())
+    expand(result, 1)
+    expect(result.current.selectedFiles).toEqual(["/d", "/e"])
+  })
+
+  it("does nothing when the anchor is not in the list", async () => {
+    const result = await startAt("/missing")
+    expand(result, 1)
+    expect(result.current.selectedFiles).toEqual(["/missing"])
+  })
+
+  it("scrolls the cursor row into view", async () => {
+    const result = await startAt("/a")
+    expand(result, 1)
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
   })
 })
 

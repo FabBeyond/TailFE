@@ -42,14 +42,14 @@ describe("useUI", () => {
     expect(result.current).toMatchObject({
       menu: null,
       renaming: false,
-      insertMode: false,
+      curMode: "normal",
       kbdSearchLet: ""
     })
 
     act(() => result.current.setMenu({ type: "file", target: "/a", x: 1, y: 2 }))
-    act(() => result.current.setInsertMode(true))
+    act(() => result.current.setCurMode("insert"))
     expect(result.current.menu).toMatchObject({ target: "/a" })
-    expect(result.current.insertMode).toBe(true)
+    expect(result.current.curMode).toBe("insert")
   })
 })
 

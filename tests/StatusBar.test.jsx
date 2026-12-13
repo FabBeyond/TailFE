@@ -8,11 +8,15 @@ vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({ useUI: () => ui }))
 vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))
 vi.mock("../src/renderer/src/hooks/useSettings.jsx", () => ({ useSettings: () => settings }))
 
-function setup(entries = [], { insertMode = false, showDotFiles = false } = {}) {
-  ui = { insertMode }
+function setup(
+  entries = [],
+  { curMode = "normal", showDotFiles = false, selectedFiles = [] } = {}
+) {
+  ui = { curMode }
   settings = { showDotFiles }
   tabs = {
     activeTab: "1",
+    selectedFiles,
     getFiles: vi.fn(() => entries)
   }
   return render(<StatusBar />)
@@ -53,12 +57,29 @@ describe("counts", () => {
   })
 })
 
+describe("selection", () => {
+  it("hides the selected count when nothing is selected", () => {
+    setup([file("a.txt")])
+    expect(screen.queryByText(/selected/)).toBeNull()
+    expect(screen.queryByText("|")).toBeNull()
+  })
+
+  it("shows how many entries are selected", () => {
+    setup([file("a.txt"), file("b.txt"), dir("src")], {
+      selectedFiles: ["/home/user/a.txt", "/home/user/src"]
+    })
+    expect(screen.getByText("2 selected")).toBeTruthy()
+    expect(screen.getByText("|")).toBeTruthy()
+  })
+})
+
 describe("mode indicator", () => {
   it.each([
-    [false, "NORMAL"],
-    [true, "INSERT"]
-  ])("with insertMode=%s shows %s", (insertMode, label) => {
-    const { container } = setup([], { insertMode })
+    ["normal", "NORMAL"],
+    ["insert", "INSERT"],
+    ["visual", "VISUAL"]
+  ])("in %s mode shows %s", (curMode, label) => {
+    const { container } = setup([], { curMode })
     expect(container.querySelector(".mode-indicator").textContent).toBe(label)
   })
 })

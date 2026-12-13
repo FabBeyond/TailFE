@@ -25,6 +25,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const [treeVersion, setTreeVersion] = useState(0)
   const loadIds = useRef(new Map())
   const tabsRef = useRef(tabs)
+  const visualAnchor = useRef(null)
+  const visualDelta = useRef(0)
 
   const loadTab = useCallback(async (id, path, update = (tab) => tab, climb = false) => {
     const loadId = (loadIds.current.get(id) ?? 0) + 1
@@ -174,6 +176,34 @@ export function TabsProvider({ children, startupPath = "/" }) {
     },
     [selectedFiles]
   )
+  const expandSelection = useCallback(
+    (delta) => {
+      const items = [...document.querySelectorAll(".file-list > .file")]
+
+      if (visualAnchor.current === null) {
+        visualAnchor.current = selectedFiles.at(-1)
+        visualDelta.current = 0
+      }
+
+      const anchorIdx = items.findIndex((el) => el.dataset.id === visualAnchor.current)
+      if (anchorIdx === -1) return
+
+      const cursorIdx = Math.max(
+        0,
+        Math.min(anchorIdx + visualDelta.current + delta, items.length - 1)
+      )
+      visualDelta.current = cursorIdx - anchorIdx
+
+      const [start, end] = cursorIdx < anchorIdx ? [cursorIdx, anchorIdx] : [anchorIdx, cursorIdx]
+
+      setSelectedFiles(items.slice(start, end + 1).map((el) => el.dataset.id))
+      items[cursorIdx].scrollIntoView({ block: "nearest" })
+    },
+    [selectedFiles]
+  )
+  const resetVisual = useCallback(() => {
+    visualAnchor.current = null
+  }, [])
 
   useEffect(() => {
     loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
@@ -223,7 +253,9 @@ export function TabsProvider({ children, startupPath = "/" }) {
       tabs,
       treeVersion,
       moveSelection,
-      reloadTab
+      reloadTab,
+      expandSelection,
+      resetVisual
     }),
     [
       activeTab,
@@ -243,7 +275,9 @@ export function TabsProvider({ children, startupPath = "/" }) {
       getTab,
       treeVersion,
       moveSelection,
-      reloadTab
+      reloadTab,
+      expandSelection,
+      resetVisual
     ]
   )
 
