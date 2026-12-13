@@ -27,6 +27,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const tabsRef = useRef(tabs)
   const visualAnchor = useRef(null)
   const visualDelta = useRef(0)
+  const clipboard = useRef([])
 
   const resetVisual = useCallback(() => {
     visualAnchor.current = null
@@ -263,7 +264,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
       moveSelection,
       reloadTab,
       expandSelection,
-      resetVisual
+      resetVisual,
+      clipboard
     }),
     [
       activeTab,
@@ -285,7 +287,8 @@ export function TabsProvider({ children, startupPath = "/" }) {
       moveSelection,
       reloadTab,
       expandSelection,
-      resetVisual
+      resetVisual,
+      clipboard
     ]
   )
 

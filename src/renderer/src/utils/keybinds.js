@@ -1,10 +1,10 @@
 import { removeLastPathElement, concatPath } from "./paths"
-import { createFolder, deleteFile, openFile } from "./fileActions"
+import { createFolder, deleteFile, moveFiles, openFile } from "./fileActions"
 import { answerConfirmation, getConfirmation } from "./confirmation"
 import { moveFocusWithin } from "./focusNav"
 
 let typedChars = ""
-// pressed on their own before e.g. Shift+G; must not reset a pending sequence
+const pick = (map, keys) => Object.fromEntries(keys.map((k) => [k, map[k]]))
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"])
 
 const NORMAL_KEYS = {
@@ -92,6 +92,17 @@ const NORMAL_KEYS = {
   },
   gs: (states) => {
     states.setSettingsOpen(true)
+  },
+  y: (states) => {
+    if (states.selectedFiles.length === 0) return
+
+    states.clipboard.current = states.selectedFiles
+  },
+  p: (states) => {
+    if (states.clipboard.current.length === 0) return
+    console.log(states.clipboard.current)
+
+    moveFiles(states.clipboard.current, states.getPath(states.activeTab), true, states.refresh)
   }
 
   // agt: (states) => {
@@ -152,14 +163,20 @@ const INSERT_KEYS = {
 }
 
 const VISUAL_KEYS = {
-  ...NORMAL_KEYS,
+  ...pick(NORMAL_KEYS, [",", ".", "dd", "gp", "gc", "gs"]),
   v: ({ setCurMode }) => setCurMode("normal"),
   j: (states) => states.expandSelection(1),
-  k: (states) => states.expandSelection(-1)
+  k: (states) => states.expandSelection(-1),
+  d: (states) => {
+    if (states.selectedFiles.length === 0) return
+
+    deleteFile(states.selectedFiles, states.refresh, states.showDeleteConfirmation)
+    states.setCurMode("normal")
+  }
 }
 
 const VISUAL_NAMED_KEYS = {
-  ...NORMAL_NAMED_KEYS,
+  ...pick(NORMAL_NAMED_KEYS, ["F2"]),
   Escape: ({ setCurMode }) => setCurMode("normal")
 }
 
