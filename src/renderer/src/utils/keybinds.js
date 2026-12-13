@@ -163,7 +163,7 @@ const INSERT_KEYS = {
 }
 
 const VISUAL_KEYS = {
-  ...pick(NORMAL_KEYS, [",", ".", "dd", "gp", "gc", "gs"]),
+  ...pick(NORMAL_KEYS, [",", ".", "dd", "gp", "gc", "gs", "gg", "G"]),
   v: ({ setCurMode }) => setCurMode("normal"),
   j: (states) => states.expandSelection(1),
   k: (states) => states.expandSelection(-1),
