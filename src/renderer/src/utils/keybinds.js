@@ -60,6 +60,7 @@ const NORMAL_KEYS = {
   h: (states) => {
     const { navigate, activeTab, getPath } = states
     navigate(activeTab, removeLastPathElement(getPath(activeTab)))
+    states.setCurMode("normal")
   },
   l: async (states) => {
     const { selectedFiles, getSelectedEntry, activeTab, navigate } = states
@@ -70,6 +71,8 @@ const NORMAL_KEYS = {
 
     if (entry.isDirectory) navigate(activeTab, path)
     else await openFile(path)
+
+    states.setCurMode("normal")
   },
   gp: (states) => states.setPropertiesShown(true),
   gc: (states) => {

@@ -28,6 +28,10 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const visualAnchor = useRef(null)
   const visualDelta = useRef(0)
 
+  const resetVisual = useCallback(() => {
+    visualAnchor.current = null
+  }, [])
+
   const loadTab = useCallback(async (id, path, update = (tab) => tab, climb = false) => {
     const loadId = (loadIds.current.get(id) ?? 0) + 1
     loadIds.current.set(id, loadId)
@@ -92,10 +96,13 @@ export function TabsProvider({ children, startupPath = "/" }) {
         const history = [...tab.history.slice(0, tab.historyIndex + 1), path]
         return { ...tab, history, historyIndex: history.length - 1 }
       })
-      if (ok) setSelectedFiles([])
+      if (ok) {
+        setSelectedFiles([])
+        resetVisual()
+      }
       return ok
     },
-    [loadTab]
+    [loadTab, resetVisual]
   )
   const addTab = useCallback(
     (path = "/") => {
@@ -201,18 +208,19 @@ export function TabsProvider({ children, startupPath = "/" }) {
     },
     [selectedFiles]
   )
-  const resetVisual = useCallback(() => {
-    visualAnchor.current = null
-  }, [])
 
   useEffect(() => {
     loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
   }, [loadTab, initialTab])
 
-  const setActiveTab = useCallback((id) => {
-    setActiveTabState(id)
-    setSelectedFiles([])
-  }, [])
+  const setActiveTab = useCallback(
+    (id) => {
+      setActiveTabState(id)
+      setSelectedFiles([])
+      resetVisual()
+    },
+    [resetVisual]
+  )
   useEffect(() => {
     loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
   }, [loadTab, initialTab])
