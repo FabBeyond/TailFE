@@ -23,6 +23,8 @@ function rowProps(entry, overrides = {}) {
     tabPath: "/home/user",
     onSelect: vi.fn(),
     isSelected: false,
+    isCursor: false,
+    setCursor: vi.fn(),
     isRenaming: false,
     setRenaming: vi.fn(),
     typed: "",
@@ -93,6 +95,16 @@ describe("rendering", () => {
     expect(container.querySelector(".file").classList.contains("selected")).toBe(false)
   })
 
+  it("marks the entry under the cursor", () => {
+    const { container } = setup(file("a.txt"), { isCursor: true })
+    expect(container.querySelector(".file").classList.contains("cursor")).toBe(true)
+  })
+
+  it("is not marked as the cursor otherwise", () => {
+    const { container } = setup(file("a.txt"))
+    expect(container.querySelector(".file").classList.contains("cursor")).toBe(false)
+  })
+
   it("shows a badge for symlinks", () => {
     const { container } = setup({ ...file("link"), symlink: true })
     expect(container.querySelector(".file-badge")).not.toBeNull()
@@ -104,6 +116,12 @@ describe("clicking", () => {
     setup(file("a.txt"))
     fireEvent.click(screen.getByText("a.txt"))
     expect(props.onSelect).toHaveBeenCalledWith(["/home/user/a.txt"])
+  })
+
+  it("click moves the cursor to this entry", () => {
+    setup(file("a.txt"))
+    fireEvent.click(screen.getByText("a.txt"))
+    expect(props.setCursor).toHaveBeenCalledWith("/home/user/a.txt")
   })
 
   it("double-click navigates into folders", () => {
@@ -171,6 +189,23 @@ describe("renaming", () => {
     expect(props.onSelect).toHaveBeenCalledWith(["/home/user/b.txt"])
   })
 
+  it("Enter moves the cursor to the renamed file", async () => {
+    setup(file("a.txt"), renaming)
+    fireEvent.change(input(), { target: { value: "b.txt" } })
+    fireEvent.keyDown(input(), { key: "Enter" })
+
+    await waitFor(() => expect(props.setCursor).toHaveBeenCalledWith("/home/user/b.txt"))
+  })
+
+  it("Enter with only spaces does not rename", async () => {
+    setup(file("a.txt"), renaming)
+    fireEvent.change(input(), { target: { value: "   " } })
+    fireEvent.keyDown(input(), { key: "Enter" })
+
+    await new Promise((r) => setTimeout(r, 0))
+    expect(rename).not.toHaveBeenCalled()
+  })
+
   it("keeps the selection when the rename fails", async () => {
     vi.mocked(rename).mockResolvedValueOnce(false)
     setup(file("a.txt"), renaming)
@@ -223,6 +258,42 @@ describe("renaming", () => {
   })
 })
 
+describe("type exclusions", () => {
+  function withExclusions(entry, typeExclusions) {
+    props = rowProps(entry)
+    return render(
+      <SettingsProvider initialSettings={{ typeExclusions }}>
+        <File {...props} />
+      </SettingsProvider>
+    )
+  }
+
+  it("hides files with an excluded extension", () => {
+    const { container } = withExclusions(file("photo.png"), [".png"])
+    expect(container.querySelector(".file")).toBeNull()
+  })
+
+  it("keeps files with other extensions", () => {
+    const { container } = withExclusions(file("notes.txt"), [".png"])
+    expect(container.querySelector(".file")).not.toBeNull()
+  })
+
+  it("never hides folders", () => {
+    const { container } = withExclusions(dir("pics.png"), [".png"])
+    expect(container.querySelector(".file")).not.toBeNull()
+  })
+
+  it("matches the file's extension case-insensitively", () => {
+    const { container } = withExclusions(file("photo.PNG"), [".png"])
+    expect(container.querySelector(".file")).toBeNull()
+  })
+
+  it("matches the excluded entry case-insensitively", () => {
+    const { container } = withExclusions(file("photo.png"), [".PNG"])
+    expect(container.querySelector(".file")).toBeNull()
+  })
+})
+
 describe("memo", () => {
   const renders = () => vi.mocked(getFileIcon).mock.calls.length
 
@@ -235,6 +306,7 @@ describe("memo", () => {
 
   it.each([
     ["isSelected", true],
+    ["isCursor", true],
     ["isRenaming", true],
     ["typed", "a"]
   ])("re-renders when %s changes", (key, value) => {

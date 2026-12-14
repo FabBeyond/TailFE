@@ -6,6 +6,7 @@ import { join } from "node:path"
 import { execFile } from "node:child_process"
 import { crc32 } from "node:zlib"
 import { app, shell } from "electron"
+import { openPromise } from "yauzl"
 import { registerIpcHandlers } from "../src/main/ipc.js"
 
 const handlers = {}
@@ -27,6 +28,10 @@ vi.mock("electron", () => ({
   shell: { trashItem: vi.fn(async () => {}), openPath: vi.fn(async () => "") }
 }))
 vi.mock("node:child_process", () => ({ execFile: vi.fn() }))
+vi.mock("yauzl", async (importOriginal) => {
+  const yauzl = await importOriginal()
+  return { ...yauzl, openPromise: vi.fn(yauzl.openPromise) }
+})
 
 const call = (channel, ...args) => handlers[channel]({}, ...args)
 const realPlatform = process.platform
@@ -139,6 +144,12 @@ describe("stat-entries", () => {
     expect(run).toMatchObject({ needsExecWarning: true, permissionBits: 0o755 })
     expect(plain).toMatchObject({ needsExecWarning: false, permissionBits: 0o644 })
     expect(exe.needsExecWarning).toBe(true)
+  })
+
+  it("does not flag folders whose name looks executable", async () => {
+    await fs.mkdir(join(tmp, "tools.sh"))
+    const [folder] = await call("stat-entries", tmp, ["tools.sh"])
+    expect(folder.needsExecWarning).toBe(false)
   })
 
   it("does not flag folders even with the executable bit", async () => {
@@ -448,6 +459,29 @@ describe("extract-archive", () => {
     expect(result.error).toMatch(/invalid relative path/)
   })
 
+  it("closes the archive when it is done", async () => {
+    const zip = await writeZip({ "a.txt": "x" })
+    const { openPromise: realOpen } = await vi.importActual("yauzl")
+    let opened
+    vi.mocked(openPromise).mockImplementationOnce(async (...args) => {
+      opened = await realOpen(...args)
+      vi.spyOn(opened, "close")
+      return opened
+    })
+
+    await call("extract-archive", zip)
+    expect(opened.close).toHaveBeenCalled()
+  })
+
+  it("does not overwrite files in an existing folder of the same name", async () => {
+    await fs.mkdir(join(tmp, "photos"))
+    await fs.writeFile(join(tmp, "photos", "a.txt"), "mine")
+    const zip = await writeZip({ "a.txt": "theirs" })
+
+    await call("extract-archive", zip)
+    expect(await fs.readFile(join(tmp, "photos", "a.txt"), "utf8")).toBe("mine")
+  })
+
   it("returns an error for a missing archive", async () => {
     expect(await call("extract-archive", join(tmp, "nope.zip"))).toEqual({ error: "ENOENT" })
   })
@@ -456,6 +490,44 @@ describe("extract-archive", () => {
     await fs.writeFile(join(tmp, "fake.zip"), "definitely not a zip")
     const result = await call("extract-archive", join(tmp, "fake.zip"))
     expect(result.error).toBeTruthy()
+  })
+})
+
+describe("create-archive", () => {
+  async function zipNames(path) {
+    const { openPromise: realOpen } = await vi.importActual("yauzl")
+    const zip = await realOpen(path)
+    const names = []
+    for await (const entry of zip.eachEntry()) names.push(entry.fileName)
+    zip.close()
+    return names
+  }
+
+  it("zips files and folders under their own names", async () => {
+    await fs.writeFile(join(tmp, "a.txt"), "hello")
+    await fs.mkdir(join(tmp, "docs"))
+    await fs.writeFile(join(tmp, "docs", "b.md"), "hi")
+    const dest = join(tmp, "out.zip")
+
+    const result = await call("create-archive", [join(tmp, "a.txt"), join(tmp, "docs")], dest)
+    expect(result).toEqual({ success: true })
+    expect(await zipNames(dest)).toEqual(expect.arrayContaining(["a.txt", "docs/b.md"]))
+  })
+
+  it("refuses to overwrite an existing file", async () => {
+    await fs.writeFile(join(tmp, "a.txt"), "hello")
+    await fs.writeFile(join(tmp, "out.zip"), "keep")
+
+    const result = await call("create-archive", [join(tmp, "a.txt")], join(tmp, "out.zip"))
+    expect(result).toEqual({ error: "EEXIST" })
+    expect(await fs.readFile(join(tmp, "out.zip"), "utf8")).toBe("keep")
+  })
+
+  it("leaves no partial archive behind when a source is missing", async () => {
+    const dest = join(tmp, "out.zip")
+    const result = await call("create-archive", [join(tmp, "nope")], dest)
+    expect(result).toEqual({ error: "ENOENT" })
+    await expect(fs.access(dest)).rejects.toThrow()
   })
 })
 

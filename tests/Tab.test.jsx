@@ -39,6 +39,8 @@ function setup(files, initialSettings, folders, tabOverrides = {}) {
     getPath: () => "/home/user",
     selectedFiles: [],
     setSelectedFiles: vi.fn(),
+    cursor: null,
+    setCursor: vi.fn(),
     refresh: vi.fn(),
     navigate: vi.fn(),
     ...tabOverrides
@@ -87,6 +89,11 @@ describe("file list", () => {
   it("mixes folders in when foldersOnTop is off", () => {
     const { container } = setup(files, { foldersOnTop: false })
     expect(shownNames(container)).toEqual(["a2.txt", "a10.txt", "b.txt", "zeta"])
+  })
+
+  it("hides files whose type is excluded", () => {
+    const { container } = setup(files, { typeExclusions: [".txt"] })
+    expect(shownNames(container)).toEqual(["zeta"])
   })
 
   it("builds full paths from the tab path", () => {
@@ -204,6 +211,15 @@ describe("categorize by date modified", () => {
     expect(listing(container)).toEqual(["# Today", "now.txt", "# A long time ago", "old.txt"])
   })
 
+  it("leaves out a heading whose files are all excluded", () => {
+    friday()
+    const { container } = setup(
+      [at("now.png", "2026-06-19T11:00:00"), at("old.txt", "2020-01-01")],
+      { categorizeDays: true, typeExclusions: [".png"] }
+    )
+    expect(listing(container)).toEqual(["# A long time ago", "old.txt"])
+  })
+
   it("sorts inside each category, with folders on top", () => {
     friday()
     const { container } = setup(
@@ -275,8 +291,8 @@ describe.each([
 ])("row state in the %s", (_, categorizeDays) => {
   const entries = [file("a.txt"), file("b.txt"), dir("docs")]
   const rowFor = (container, name) => container.querySelector(`.file[data-id="/home/user/${name}"]`)
-  const render = (selectedFiles = []) =>
-    setup(entries, { categorizeDays }, undefined, { selectedFiles })
+  const render = (selectedFiles = [], cursor = null) =>
+    setup(entries, { categorizeDays }, undefined, { selectedFiles, cursor })
 
   it("marks only the selected rows", () => {
     const { container } = render(["/home/user/a.txt"])
@@ -288,6 +304,19 @@ describe.each([
     const { container } = render()
     fireEvent.click(rowFor(container, "b.txt"))
     expect(tabs.setSelectedFiles).toHaveBeenCalledWith(["/home/user/b.txt"])
+  })
+
+  it("click moves the cursor to the row", () => {
+    const { container } = render()
+    fireEvent.click(rowFor(container, "b.txt"))
+    expect(tabs.setCursor).toHaveBeenCalledWith("/home/user/b.txt")
+  })
+
+  it("marks only the row under the cursor", () => {
+    const { container } = render([], "/home/user/b.txt")
+    expect(rowFor(container, "b.txt").classList.contains("cursor")).toBe(true)
+    expect(rowFor(container, "a.txt").classList.contains("cursor")).toBe(false)
+    expect(rowFor(container, "b.txt").classList.contains("selected")).toBe(false)
   })
 
   it("double-click navigates into folders", () => {

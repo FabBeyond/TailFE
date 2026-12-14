@@ -130,6 +130,18 @@ describe("history", () => {
     expect(tab(result)).toMatchObject({ path: "/home/user", historyIndex: 2 })
   })
 
+  it("clears the selection and the cursor", async () => {
+    const result = await setup()
+    await act(() => result.current.navigate("1", "/home"))
+    act(() => {
+      result.current.setSelectedFiles(["/home/user"])
+      result.current.setCursor("/home/user")
+    })
+    await act(() => result.current.moveInHistory("1", -1))
+    expect(result.current.selectedFiles).toEqual([])
+    expect(result.current.cursor).toBeNull()
+  })
+
   it("ignores steps outside the history", async () => {
     const result = await setup()
     window.api.readDir.mockClear()
@@ -171,7 +183,7 @@ describe("tabs", () => {
   })
 })
 
-describe("expandSelection", () => {
+describe("cursor and visual selection", () => {
   const ids = ["/a", "/b", "/c", "/d", "/e"]
   let list
 
@@ -191,68 +203,176 @@ describe("expandSelection", () => {
 
   async function startAt(id) {
     const result = await setup()
-    act(() => result.current.setSelectedFiles([id]))
+    act(() => result.current.setCursor(id))
     act(() => result.current.resetVisual())
     return result
   }
+  const move = (result, ...deltas) =>
+    deltas.forEach((d) => act(() => result.current.moveCursor(d)))
   const expand = (result, ...deltas) =>
     deltas.forEach((d) => act(() => result.current.expandSelection(d)))
 
-  it("extends one row per press downwards", async () => {
-    const result = await startAt("/b")
-    expand(result, 1)
-    expect(result.current.selectedFiles).toEqual(["/b", "/c"])
-    expand(result, 1)
-    expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+  describe("moveCursor", () => {
+    it("moves the cursor without selecting anything", async () => {
+      const result = await startAt("/b")
+      move(result, 1)
+      expect(result.current.cursor).toBe("/c")
+      expect(result.current.selectedFiles).toEqual([])
+    })
+
+    it("leaves an existing selection alone", async () => {
+      const result = await startAt("/b")
+      act(() => result.current.setSelectedFiles(["/a"]))
+      move(result, 1, 1)
+      expect(result.current.cursor).toBe("/d")
+      expect(result.current.selectedFiles).toEqual(["/a"])
+    })
+
+    it("starts from the last selected file when there is no cursor", async () => {
+      const result = await setup()
+      act(() => result.current.setSelectedFiles(["/a", "/c"]))
+      move(result, 1)
+      expect(result.current.cursor).toBe("/d")
+    })
+
+    it("starts at the top when there is neither cursor nor selection", async () => {
+      const result = await setup()
+      move(result, 1)
+      expect(result.current.cursor).toBe("/a")
+    })
+
+    it.each([
+      [-Infinity, "/a"],
+      [Infinity, "/e"],
+      [-10, "/a"],
+      [10, "/e"]
+    ])("clamps a move of %s to %s", async (delta, expected) => {
+      const result = await startAt("/c")
+      move(result, delta)
+      expect(result.current.cursor).toBe(expected)
+    })
+
+    it("scrolls the new cursor row into view", async () => {
+      const result = await startAt("/a")
+      move(result, 1)
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+    })
   })
 
-  it("extends upwards from the anchor", async () => {
-    const result = await startAt("/d")
-    expand(result, -1, -1)
-    expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+  describe("expandSelection", () => {
+    it("extends one row per press downwards", async () => {
+      const result = await startAt("/b")
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+    })
+
+    it("extends upwards from the anchor", async () => {
+      const result = await startAt("/d")
+      expand(result, -1, -1)
+      expect(result.current.selectedFiles).toEqual(["/b", "/c", "/d"])
+    })
+
+    it("shrinks back across the anchor", async () => {
+      const result = await startAt("/c")
+      expand(result, 1, -1, -1)
+      expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+    })
+
+    it("moves the cursor with the free end of the selection", async () => {
+      const result = await startAt("/b")
+      expand(result, 1, 1)
+      expect(result.current.cursor).toBe("/d")
+      expand(result, -1, -1, -1)
+      expect(result.current.cursor).toBe("/a")
+    })
+
+    it("clamps at the top so one press reverses direction", async () => {
+      const result = await startAt("/b")
+      expand(result, -1, -1, -1)
+      expect(result.current.selectedFiles).toEqual(["/a", "/b"])
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual(["/b"])
+    })
+
+    it("clamps at the bottom so one press reverses direction", async () => {
+      const result = await startAt("/d")
+      expand(result, 1, 1, 1)
+      expect(result.current.selectedFiles).toEqual(["/d", "/e"])
+      expand(result, -1)
+      expect(result.current.selectedFiles).toEqual(["/d"])
+    })
+
+    it("resetVisual anchors at the current cursor again", async () => {
+      const result = await startAt("/a")
+      expand(result, 1)
+      act(() => result.current.setCursor("/d"))
+      act(() => result.current.resetVisual())
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual(["/d", "/e"])
+    })
+
+    it("anchors at the last selected file when there is no cursor", async () => {
+      const result = await setup()
+      act(() => result.current.setSelectedFiles(["/b"]))
+      act(() => result.current.resetVisual())
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+      expect(result.current.cursor).toBe("/c")
+    })
+
+    it("does nothing when the cursor is not in the list", async () => {
+      const result = await startAt("/missing")
+      expand(result, 1)
+      expect(result.current.selectedFiles).toEqual([])
+      expect(result.current.cursor).toBe("/missing")
+    })
+
+    it("scrolls the cursor row into view", async () => {
+      const result = await startAt("/a")
+      expand(result, 1)
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+    })
   })
 
-  it("shrinks back across the anchor", async () => {
-    const result = await startAt("/c")
-    expand(result, 1, -1, -1)
-    expect(result.current.selectedFiles).toEqual(["/b", "/c"])
+  describe("resetting the cursor", () => {
+    it("navigate clears the cursor", async () => {
+      const result = await startAt("/b")
+      await act(() => result.current.navigate("1", "/home"))
+      expect(result.current.cursor).toBeNull()
+    })
+
+    it("a failed navigate keeps the cursor", async () => {
+      const result = await startAt("/b")
+      await act(() => result.current.navigate("1", "/nope"))
+      expect(result.current.cursor).toBe("/b")
+    })
+
+    it("setActiveTab clears the cursor", async () => {
+      const result = await startAt("/b")
+      act(() => result.current.addTab())
+      act(() => result.current.setActiveTab(result.current.tabs[1].id))
+      expect(result.current.cursor).toBeNull()
+    })
   })
 
-  it("clamps at the top so one press reverses direction", async () => {
-    const result = await startAt("/b")
-    expand(result, -1, -1, -1)
-    expect(result.current.selectedFiles).toEqual(["/a", "/b"])
-    expand(result, 1)
-    expect(result.current.selectedFiles).toEqual(["/b"])
-  })
+  describe("getTargets", () => {
+    it("returns the selection when there is one", async () => {
+      const result = await startAt("/b")
+      act(() => result.current.setSelectedFiles(["/c", "/d"]))
+      expect(result.current.getTargets()).toEqual(["/c", "/d"])
+    })
 
-  it("clamps at the bottom so one press reverses direction", async () => {
-    const result = await startAt("/d")
-    expand(result, 1, 1, 1)
-    expect(result.current.selectedFiles).toEqual(["/d", "/e"])
-    expand(result, -1)
-    expect(result.current.selectedFiles).toEqual(["/d"])
-  })
+    it("falls back to the cursor", async () => {
+      const result = await startAt("/b")
+      expect(result.current.getTargets()).toEqual(["/b"])
+    })
 
-  it("resetVisual anchors at the current selection again", async () => {
-    const result = await startAt("/a")
-    expand(result, 1)
-    act(() => result.current.setSelectedFiles(["/d"]))
-    act(() => result.current.resetVisual())
-    expand(result, 1)
-    expect(result.current.selectedFiles).toEqual(["/d", "/e"])
-  })
-
-  it("does nothing when the anchor is not in the list", async () => {
-    const result = await startAt("/missing")
-    expand(result, 1)
-    expect(result.current.selectedFiles).toEqual(["/missing"])
-  })
-
-  it("scrolls the cursor row into view", async () => {
-    const result = await startAt("/a")
-    expand(result, 1)
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" })
+    it("is empty with neither", async () => {
+      const result = await setup()
+      expect(result.current.getTargets()).toEqual([])
+    })
   })
 })
 
@@ -284,7 +404,7 @@ describe("refresh", () => {
 
     await act(async () => result.current.refresh())
     await waitFor(() => expect(tab(result).path).toBe("/home"))
-    expect(tab(result)).toMatchObject({ history: ["/", "/home", "/home"], historyIndex: 2 })
+    expect(tab(result)).toMatchObject({ history: ["/", "/home"], historyIndex: 1 })
     expect(showToast).toHaveBeenCalledWith(
       "Folder no longer exists",
       `"/home/user" - The file or folder doesn't exist`,
@@ -300,6 +420,17 @@ describe("refresh", () => {
 
     await act(async () => result.current.refresh())
     await waitFor(() => expect(result.current.selectedFiles).toEqual(["/home/user/todo.md"]))
+  })
+
+  it("does not leave the cursor on a file that no longer exists", async () => {
+    const result = await setup()
+    await act(() => result.current.navigate("1", "/home/user"))
+    act(() => result.current.setCursor("/home/user/notes.md"))
+    tree["/home/user"] = [file("todo.md")]
+
+    await act(async () => result.current.refresh())
+    await waitFor(() => expect(result.current.getFiles("1")).toEqual(tree["/home/user"]))
+    expect(result.current.cursor).not.toBe("/home/user/notes.md")
   })
 
   it("does not jump back when the tab navigated during the refresh", async () => {

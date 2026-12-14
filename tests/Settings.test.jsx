@@ -27,6 +27,22 @@ function setup() {
 }
 const stored = () => screen.getByTestId("stored").textContent
 
+describe("section headings", () => {
+  it.each(["General", "View", "Misc"])("every heading in %s has a text", (tab) => {
+    const { container } = render(
+      <SettingsProvider>
+        <UIProvider>
+          <Settings />
+        </UIProvider>
+      </SettingsProvider>
+    )
+    fireEvent.click(screen.getAllByText(tab)[0])
+    const titles = [...container.querySelectorAll(".settings-title")]
+    expect(titles.length).toBeGreaterThan(0)
+    for (const title of titles) expect(title.textContent).not.toBe("")
+  })
+})
+
 describe("NumberControl", () => {
   it("shows the current setting", () => {
     const { input } = setup()

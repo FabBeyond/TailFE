@@ -86,6 +86,10 @@
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
+.file.cursor {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
 .file.selected {
   background-color: var(--accent-faded);
 }

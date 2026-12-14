@@ -52,8 +52,17 @@ const DOWNLOADS_CATEGORIES = (t) => {
 function Tab() {
   const { mainZoom, sortingMode, foldersOnTop, showDotFiles, categorizeDays } = useSettings()
   const { folders } = useFolderSettings()
-  const { getFiles, activeTab, getPath, setSelectedFiles, selectedFiles, navigate, refresh } =
-    useTabs()
+  const {
+    getFiles,
+    activeTab,
+    getPath,
+    setSelectedFiles,
+    selectedFiles,
+    navigate,
+    refresh,
+    cursor,
+    setCursor
+  } = useTabs()
   const { renaming, setRenaming, curMode, kbdSearchLet } = useUI()
   const dir = getPath(activeTab)
   const folder = folders[dir] ?? {}
@@ -96,6 +105,8 @@ function Tab() {
         tabPath={dir}
         onSelect={setSelectedFiles}
         isSelected={selectedFiles.includes(filePath)}
+        isCursor={cursor === filePath}
+        setCursor={setCursor}
         isRenaming={renaming && selectedFiles.length === 1 && selectedFiles[0] === filePath}
         setRenaming={setRenaming}
         typed={curMode === "insert" && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}

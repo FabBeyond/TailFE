@@ -27,7 +27,8 @@ function setup(typeExclusions) {
   const trash = (idx) => rows()[idx].querySelector("svg")
   const addInput = () => control.querySelector(":scope > input")
   const chevron = control.querySelector(":scope > svg")
-  return { control, rows, rowInputs, trash, addInput, chevron }
+  const reset = () => control.parentElement.querySelector(".lucide-rotate-ccw")
+  return { control, rows, rowInputs, trash, addInput, chevron, reset }
 }
 
 const stored = () => JSON.parse(screen.getByTestId("stored").textContent)
@@ -168,6 +169,33 @@ describe("ExclusionControl", () => {
 
       expect(stored()).toEqual(["node_modules", ".cache"])
       expect(values(rowInputs())).toEqual(["node_modules", ".cache"])
+    })
+  })
+
+  describe("reset button", () => {
+    it("restores the default and clears the rows", () => {
+      const { rows, reset } = setup([".git", "node_modules"])
+      fireEvent.click(reset())
+
+      expect(stored()).toEqual([""])
+      expect(rows()).toHaveLength(0)
+    })
+
+    it("adding after a reset stores only the new entry", () => {
+      const { rowInputs, reset, addInput } = setup([".git"])
+      fireEvent.click(reset())
+      add(addInput(), ".cache")
+
+      expect(stored()).toEqual([".cache"])
+      expect(values(rowInputs())).toEqual([".cache"])
+    })
+
+    it("looks disabled only when the exclusions are at the default", () => {
+      const { reset, trash } = setup([".git"])
+      expect(reset().classList.contains("disabled")).toBe(false)
+
+      fireEvent.click(trash(0))
+      expect(reset().classList.contains("disabled")).toBe(true)
     })
   })
 

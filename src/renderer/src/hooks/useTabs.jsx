@@ -28,6 +28,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const visualAnchor = useRef(null)
   const visualDelta = useRef(0)
   const clipboard = useRef([])
+  const [cursor, setCursor] = useState(null)
 
   const resetVisual = useCallback(() => {
     visualAnchor.current = null
@@ -99,6 +100,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
       })
       if (ok) {
         setSelectedFiles([])
+        setCursor(null)
         resetVisual()
       }
       return ok
@@ -172,24 +174,24 @@ export function TabsProvider({ children, startupPath = "/" }) {
     tabs.forEach((t) => reloadTab(t.id, t.path))
     setTreeVersion((prev) => prev + 1)
   }, [tabs, reloadTab])
-  const moveSelection = useCallback(
+  const moveCursor = useCallback(
     (delta) => {
       const items = [...document.querySelectorAll(".file-list > .file")]
-      const current = items.findIndex((el) => el.dataset.id === selectedFiles.at(-1))
+      const current = items.findIndex((el) => el.dataset.id === (cursor ?? selectedFiles.at(-1)))
       const next = items[Math.max(0, Math.min(current + delta, items.length - 1))]
       if (!next) return
 
-      setSelectedFiles([next.dataset.id])
+      setCursor(next.dataset.id)
       next.scrollIntoView({ block: "nearest" })
     },
-    [selectedFiles]
+    [cursor, selectedFiles]
   )
   const expandSelection = useCallback(
     (delta) => {
       const items = [...document.querySelectorAll(".file-list > .file")]
 
       if (visualAnchor.current === null) {
-        visualAnchor.current = selectedFiles.at(-1)
+        visualAnchor.current = cursor
         visualDelta.current = 0
       }
 
@@ -204,10 +206,16 @@ export function TabsProvider({ children, startupPath = "/" }) {
 
       const [start, end] = cursorIdx < anchorIdx ? [cursorIdx, anchorIdx] : [anchorIdx, cursorIdx]
 
-      setSelectedFiles(items.slice(start, end + 1).map((el) => el.dataset.id))
+      const newSelected = items.slice(start, end + 1).map((el) => el.dataset.id)
+      setSelectedFiles(newSelected)
+      setCursor(items.at(anchorIdx + visualDelta.current).dataset.id)
       items[cursorIdx].scrollIntoView({ block: "nearest" })
     },
-    [selectedFiles]
+    [cursor]
+  )
+  const getTargets = useCallback(
+    () => (selectedFiles.length ? selectedFiles : cursor ? [cursor] : []),
+    [cursor, selectedFiles]
   )
 
   useEffect(() => {
@@ -218,6 +226,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
     (id) => {
       setActiveTabState(id)
       setSelectedFiles([])
+      setCursor(null)
       resetVisual()
     },
     [resetVisual]
@@ -261,11 +270,14 @@ export function TabsProvider({ children, startupPath = "/" }) {
       refresh,
       tabs,
       treeVersion,
-      moveSelection,
+      moveCursor,
       reloadTab,
       expandSelection,
       resetVisual,
-      clipboard
+      clipboard,
+      getTargets,
+      cursor,
+      setCursor
     }),
     [
       activeTab,
@@ -284,11 +296,14 @@ export function TabsProvider({ children, startupPath = "/" }) {
       setActiveTab,
       getTab,
       treeVersion,
-      moveSelection,
+      moveCursor,
       reloadTab,
       expandSelection,
       resetVisual,
-      clipboard
+      clipboard,
+      getTargets,
+      cursor,
+      setCursor
     ]
   )
 

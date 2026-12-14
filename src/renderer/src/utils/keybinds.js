@@ -18,10 +18,10 @@ const NORMAL_KEYS = {
   ".": ({ updateSetting }) => updateSetting("mainZoom", (prev) => prev + 2),
   "<": ({ moveInHistory, activeTab }) => moveInHistory(activeTab, -1),
   ">": ({ moveInHistory, activeTab }) => moveInHistory(activeTab, 1),
-  j: (states) => states.moveSelection(1),
-  k: (states) => states.moveSelection(-1),
-  gg: (states) => states.moveSelection(-Infinity),
-  G: (states) => states.moveSelection(Infinity),
+  j: (states) => states.moveCursor(1),
+  k: (states) => states.moveCursor(-1),
+  gg: (states) => states.moveCursor(-Infinity),
+  G: (states) => states.moveCursor(Infinity),
   gt: (states) => states.addTab(),
   gT: (states) => {
     const oldActive = states.activeTab
@@ -33,9 +33,10 @@ const NORMAL_KEYS = {
     states.removeTab(oldActive)
   },
   dd: (states) => {
-    if (states.selectedFiles.length === 0) return
+    const targets = states.getTargets()
+    if (targets.length === 0) return
 
-    deleteFile(states.selectedFiles, states.refresh, states.showDeleteConfirmation)
+    deleteFile(targets, states.refresh, states.showDeleteConfirmation)
   },
   H: (states) => {
     const neighbourId = states.getNeighbourID(states.activeTab, -1)
@@ -63,9 +64,10 @@ const NORMAL_KEYS = {
     states.setCurMode("normal")
   },
   l: async (states) => {
-    const { selectedFiles, getSelectedEntry, activeTab, navigate } = states
+    const { getTargets, getSelectedEntry, activeTab, navigate } = states
+    const target = getTargets()
 
-    const path = selectedFiles[0]
+    const path = target[0]
     const entry = getSelectedEntry(activeTab, path)
     if (!entry) return
 
@@ -94,9 +96,10 @@ const NORMAL_KEYS = {
     states.setSettingsOpen(true)
   },
   y: (states) => {
-    if (states.selectedFiles.length === 0) return
+    const target = states.getTargets()
+    if (target.length === 0) return
 
-    states.clipboard.current = states.selectedFiles
+    states.clipboard.current = target
   },
   p: (states) => {
     if (states.clipboard.current.length === 0) return
@@ -125,8 +128,8 @@ const NORMAL_KEYS = {
 }
 
 const NORMAL_NAMED_KEYS = {
-  F2: ({ selectedFiles, setRenaming }) => {
-    if (selectedFiles.length === 1) setRenaming(true)
+  F2: ({ getTargets, setRenaming }) => {
+    if (getTargets().length === 1) setRenaming(true)
   },
   Enter: async ({ navigate, activeTab, getSelectedEntry, selectedFiles }) => {
     const path = selectedFiles[0]
@@ -168,9 +171,10 @@ const VISUAL_KEYS = {
   j: (states) => states.expandSelection(1),
   k: (states) => states.expandSelection(-1),
   d: (states) => {
-    if (states.selectedFiles.length === 0) return
+    const target = states.getTargets()
+    if (target.length === 0) return
 
-    deleteFile(states.selectedFiles, states.refresh, states.showDeleteConfirmation)
+    deleteFile(target, states.refresh, states.showDeleteConfirmation)
     states.setCurMode("normal")
   }
 }

@@ -20,6 +20,19 @@ beforeEach(() => {
 })
 
 describe("Properties", () => {
+  it("shows the file under the cursor when nothing is selected", () => {
+    const entry = file("c.txt")
+    tabs = {
+      activeTab: "1",
+      selectedFiles: [],
+      cursor: "/home/c.txt",
+      getTargets: () => ["/home/c.txt"],
+      getSelectedEntry: (_, path) => (path === "/home/c.txt" ? entry : undefined)
+    }
+    render(<Properties />)
+    expect(screen.getByText("Last Modified")).toBeTruthy()
+  })
+
   // read-dir returns null size and date when stat fails, e.g. for a broken symlink
   it("renders an entry with no size or date", async () => {
     const brokenLink = { name: "link", isDirectory: false, size: null, lastModified: null }

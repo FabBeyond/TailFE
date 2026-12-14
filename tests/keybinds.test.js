@@ -11,9 +11,16 @@ beforeEach(() => {
 })
 afterEach(() => answerConfirmation(false))
 
+function withDefaults(states) {
+  const shared = { curMode: "normal", activeTab: "1", selectedFiles: [], cursor: null, ...states }
+  shared.getTargets ??= () =>
+    shared.selectedFiles.length ? shared.selectedFiles : shared.cursor ? [shared.cursor] : []
+  return shared
+}
+
 // presses keys one after another against the same states; returns the events
 function keys(list, states = {}) {
-  const shared = { curMode: "normal", activeTab: "1", selectedFiles: [], ...states }
+  const shared = withDefaults(states)
   return list.map((key) => {
     const event = { key, target: document.body, preventDefault: vi.fn() }
     handleKeybinds(event, shared)
@@ -24,7 +31,7 @@ function keys(list, states = {}) {
 function press(key, states = {}, event = {}) {
   handleKeybinds(
     { key, target: document.body, preventDefault: vi.fn(), ...event },
-    { curMode: "normal", activeTab: "1", selectedFiles: [], ...states }
+    withDefaults(states)
   )
 }
 
@@ -89,53 +96,53 @@ describe("ignored keypresses", () => {
 })
 
 describe("key sequences", () => {
-  it("gg selects the first item", () => {
-    const moveSelection = vi.fn()
-    keys(["g", "g"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(-Infinity)
+  it("gg moves the cursor to the first item", () => {
+    const moveCursor = vi.fn()
+    keys(["g", "g"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(-Infinity)
   })
 
   it("a single g waits for the next key", () => {
-    const moveSelection = vi.fn()
-    const [event] = keys(["g"], { moveSelection })
-    expect(moveSelection).not.toHaveBeenCalled()
+    const moveCursor = vi.fn()
+    const [event] = keys(["g"], { moveCursor })
+    expect(moveCursor).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  it("G selects the last item, with Shift pressed first", () => {
-    const moveSelection = vi.fn()
-    keys(["Shift", "G"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(Infinity)
+  it("G moves the cursor to the last item, with Shift pressed first", () => {
+    const moveCursor = vi.fn()
+    keys(["Shift", "G"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(Infinity)
   })
 
   it("Shift between two keys does not break a sequence", () => {
-    const moveSelection = vi.fn()
-    keys(["g", "Shift", "g"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(-Infinity)
+    const moveCursor = vi.fn()
+    keys(["g", "Shift", "g"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(-Infinity)
   })
 
   it("g followed by a key that ends no sequence runs that key", () => {
-    const moveSelection = vi.fn()
-    keys(["g", "j"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(1)
+    const moveCursor = vi.fn()
+    keys(["g", "j"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it("an unbound key is dropped and the next sequence still works", () => {
-    const moveSelection = vi.fn()
-    keys(["x", "g", "g"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(-Infinity)
+    const moveCursor = vi.fn()
+    keys(["x", "g", "g"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(-Infinity)
   })
 
   it("the buffer clears after a match, so gggg runs gg twice", () => {
-    const moveSelection = vi.fn()
-    keys(["g", "g", "g", "g"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledTimes(2)
+    const moveCursor = vi.fn()
+    keys(["g", "g", "g", "g"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledTimes(2)
   })
 
   it("Escape cancels a pending g", () => {
-    const moveSelection = vi.fn()
-    keys(["g", "Escape", "g"], { moveSelection, setSelectedFiles: vi.fn() })
-    expect(moveSelection).not.toHaveBeenCalled()
+    const moveCursor = vi.fn()
+    keys(["g", "Escape", "g"], { moveCursor, setSelectedFiles: vi.fn() })
+    expect(moveCursor).not.toHaveBeenCalled()
   })
 
   it("typed letters cannot spell a named key: F then 2 does not rename", () => {
@@ -145,23 +152,23 @@ describe("key sequences", () => {
   })
 
   it("E is not held back waiting for Enter or Escape", () => {
-    const moveSelection = vi.fn()
-    keys(["E", "j"], { moveSelection })
-    expect(moveSelection).toHaveBeenCalledExactlyOnceWith(1)
+    const moveCursor = vi.fn()
+    keys(["E", "j"], { moveCursor })
+    expect(moveCursor).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it("prevents the default only for keys that ran something", () => {
-    const [g1, g2] = keys(["g", "g"], { moveSelection: vi.fn() })
+    const [g1, g2] = keys(["g", "g"], { moveCursor: vi.fn() })
     expect(g1.preventDefault).not.toHaveBeenCalled()
     expect(g2.preventDefault).toHaveBeenCalled()
   })
 })
 
 describe("normal mode keys", () => {
-  it("j and k move the selection", () => {
-    const moveSelection = vi.fn()
-    keys(["j", "k"], { moveSelection })
-    expect(moveSelection.mock.calls).toEqual([[1], [-1]])
+  it("j and k move the cursor", () => {
+    const moveCursor = vi.fn()
+    keys(["j", "k"], { moveCursor })
+    expect(moveCursor.mock.calls).toEqual([[1], [-1]])
   })
 
   it.each([
@@ -198,7 +205,7 @@ describe("normal mode keys", () => {
   })
 
   it("a lone modifier does nothing", () => {
-    const [event] = keys(["Shift"], { moveSelection: vi.fn() })
+    const [event] = keys(["Shift"], { moveCursor: vi.fn() })
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 })
@@ -285,6 +292,85 @@ describe("dd", () => {
     keys(["d"], ddStates())
     expect(getConfirmation()).toBeNull()
   })
+
+  it("deletes the file under the cursor when nothing is selected", async () => {
+    const states = ddStates({
+      selectedFiles: [],
+      cursor: "/home/c.txt",
+      showDeleteConfirmation: false
+    })
+    keys(["d", "d"], states)
+    await vi.waitFor(() => expect(states.refresh).toHaveBeenCalled())
+    expect(api.deleteFile.mock.calls).toEqual([["/home/c.txt"]])
+  })
+
+  it("prefers the selection over the cursor", async () => {
+    const states = ddStates({ cursor: "/home/c.txt", showDeleteConfirmation: false })
+    keys(["d", "d"], states)
+    await vi.waitFor(() => expect(states.refresh).toHaveBeenCalled())
+    expect(api.deleteFile.mock.calls).toEqual([["/home/a.txt"], ["/home/b.txt"]])
+  })
+})
+
+describe("cursor targets", () => {
+  it("l opens the folder under the cursor when nothing is selected", () => {
+    const navigate = vi.fn()
+    keys(["l"], {
+      navigate,
+      setCurMode: vi.fn(),
+      cursor: "/home/docs",
+      getSelectedEntry: () => dir("docs")
+    })
+    expect(navigate).toHaveBeenCalledWith("1", "/home/docs")
+  })
+
+  it("Enter opens the folder under the cursor when nothing is selected", () => {
+    const navigate = vi.fn()
+    keys(["Enter"], { navigate, cursor: "/home/docs", getSelectedEntry: () => dir("docs") })
+    expect(navigate).toHaveBeenCalledWith("1", "/home/docs")
+  })
+
+  it("Enter opens the file under the cursor when nothing is selected", async () => {
+    keys(["Enter"], { navigate: vi.fn(), cursor: "/home/a.txt", getSelectedEntry: () => file("a.txt") })
+    await vi.waitFor(() => expect(api.openFile).toHaveBeenCalledWith("/home/a.txt"))
+  })
+
+  it("F2 selects the file under the cursor and renames it", () => {
+    const setRenaming = vi.fn()
+    const setSelectedFiles = vi.fn()
+    keys(["F2"], { setRenaming, setSelectedFiles, cursor: "/home/c.txt" })
+    expect(setSelectedFiles).toHaveBeenCalledWith(["/home/c.txt"])
+    expect(setRenaming).toHaveBeenCalledWith(true)
+  })
+
+  it("gc opens the context menu for the file under the cursor", () => {
+    const row = document.createElement("div")
+    row.className = "file"
+    row.dataset.id = "/home/c.txt"
+    document.body.append(row)
+    const setMenu = vi.fn()
+    keys(["g", "c"], { setMenu, cursor: "/home/c.txt", getSelectedEntry: () => file("c.txt") })
+    row.remove()
+    expect(setMenu).toHaveBeenCalledWith(expect.objectContaining({ target: "/home/c.txt" }))
+  })
+
+  it("y copies the file under the cursor when nothing is selected", () => {
+    const clipboard = { current: [] }
+    keys(["y"], { clipboard, cursor: "/home/c.txt" })
+    expect(clipboard.current).toEqual(["/home/c.txt"])
+  })
+
+  it("y copies the selection over the cursor", () => {
+    const clipboard = { current: [] }
+    keys(["y"], { clipboard, cursor: "/home/c.txt", selectedFiles: ["/home/a.txt"] })
+    expect(clipboard.current).toEqual(["/home/a.txt"])
+  })
+
+  it("y with neither cursor nor selection leaves the clipboard alone", () => {
+    const clipboard = { current: ["/old"] }
+    keys(["y"], { clipboard })
+    expect(clipboard.current).toEqual(["/old"])
+  })
 })
 
 describe("insert mode", () => {
@@ -295,7 +381,7 @@ describe("insert mode", () => {
     setCurMode: vi.fn(),
     navigate: vi.fn(),
     getPath: () => "/home/user",
-    moveSelection: vi.fn(),
+    moveCursor: vi.fn(),
     ...overrides
   })
 
@@ -308,7 +394,7 @@ describe("insert mode", () => {
   it("types normal-mode keys instead of running them", () => {
     const states = insert()
     keys(["j"], states)
-    expect(states.moveSelection).not.toHaveBeenCalled()
+    expect(states.moveCursor).not.toHaveBeenCalled()
     expect(states.setKdbSearchLet).toHaveBeenCalledWith("j")
   })
 
@@ -364,7 +450,7 @@ describe("visual mode", () => {
     curMode: "visual",
     setCurMode: vi.fn(),
     expandSelection: vi.fn(),
-    moveSelection: vi.fn(),
+    moveCursor: vi.fn(),
     setSelectedFiles: vi.fn(),
     selectedFiles: ["/home/a.txt"],
     ...overrides
@@ -391,7 +477,7 @@ describe("visual mode", () => {
     const states = visual()
     keys([key], states)
     expect(states.expandSelection).toHaveBeenCalledWith(delta)
-    expect(states.moveSelection).not.toHaveBeenCalled()
+    expect(states.moveCursor).not.toHaveBeenCalled()
   })
 
   it("v leaves visual mode", () => {
@@ -413,25 +499,72 @@ describe("visual mode", () => {
     expect(states.expandSelection).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    [["g", "g"], -Infinity],
-    [["G"], Infinity]
-  ])("normal-mode sequence %j still works", (list, delta) => {
-    const states = visual()
-    keys(list, states)
-    expect(states.moveSelection).toHaveBeenCalledWith(delta)
+  it("an allowed normal-mode sequence still works", () => {
+    const states = visual({ setPropertiesShown: vi.fn() })
+    keys(["g", "p"], states)
+    expect(states.setPropertiesShown).toHaveBeenCalledWith(true)
   })
 
   it("a single g waits for the second one", () => {
-    const states = visual()
-    keys(["g"], states)
-    expect(states.moveSelection).not.toHaveBeenCalled()
+    const states = visual({ setPropertiesShown: vi.fn() })
+    const [event] = keys(["g"], states)
+    expect(states.setPropertiesShown).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   it("a lone modifier does not break a sequence", () => {
+    const states = visual({ setPropertiesShown: vi.fn() })
+    keys(["g", "Shift", "p"], states)
+    expect(states.setPropertiesShown).toHaveBeenCalledWith(true)
+  })
+
+  it.each([
+    [["g", "g"], -Infinity],
+    [["G"], Infinity]
+  ])("%j extends the selection to the end of the list", (list, delta) => {
     const states = visual()
-    keys(["g", "Shift", "g"], states)
-    expect(states.moveSelection).toHaveBeenCalledWith(-Infinity)
+    keys(list, states)
+    expect(states.expandSelection).toHaveBeenCalledWith(delta)
+    expect(states.moveCursor).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [["h"], "navigate"],
+    [["l"], "navigate"],
+    [["<"], "moveInHistory"],
+    [["g", "t"], "addTab"],
+    [["H"], "setActiveTab"],
+    [["a"], "setRenaming"]
+  ])("keys outside the allowlist are ignored: %j", (list, fn) => {
+    const states = visual({
+      [fn]: vi.fn(),
+      getNeighbourID: () => "2",
+      getPath: () => "/home",
+      getSelectedEntry: () => dir("docs")
+    })
+    keys(list, states)
+    expect(states[fn]).not.toHaveBeenCalled()
+  })
+
+  it("i does not switch to insert mode", () => {
+    const states = visual()
+    keys(["i"], states)
+    expect(states.setCurMode).not.toHaveBeenCalled()
+  })
+
+  it("d deletes the selection right away and returns to normal mode", async () => {
+    const states = visual({ refresh: vi.fn(), showDeleteConfirmation: false })
+    keys(["d"], states)
+    await vi.waitFor(() => expect(states.refresh).toHaveBeenCalled())
+    expect(api.deleteFile.mock.calls).toEqual([["/home/a.txt"]])
+    expect(states.setCurMode).toHaveBeenCalledWith("normal")
+  })
+
+  it("d with nothing to delete stays in visual mode", () => {
+    const states = visual({ selectedFiles: [] })
+    keys(["d"], states)
+    expect(getConfirmation()).toBeNull()
+    expect(states.setCurMode).not.toHaveBeenCalled()
   })
 
   it("normal-mode named keys still work", () => {
@@ -452,7 +585,7 @@ describe("with an overlay open", () => {
     setMenu: vi.fn(),
     setPropertiesShown: vi.fn(),
     setSettingsOpen: vi.fn(),
-    moveSelection: vi.fn(),
+    moveCursor: vi.fn(),
     navigate: vi.fn(),
     setCurMode: vi.fn(),
     setKdbSearchLet: vi.fn(),
@@ -465,10 +598,10 @@ describe("with an overlay open", () => {
     expect(states[setter]).toHaveBeenCalledWith(closedValue)
   })
 
-  it.each(overlays)("j does not move the file selection behind the %s", (_, open) => {
+  it.each(overlays)("j does not move the cursor behind the %s", (_, open) => {
     const states = withOverlay(open)
     keys(["j"], states)
-    expect(states.moveSelection).not.toHaveBeenCalled()
+    expect(states.moveCursor).not.toHaveBeenCalled()
   })
 
   it.each(overlays)("Enter is left to the browser with the %s open", (_, open) => {
@@ -495,10 +628,10 @@ describe("with an overlay open", () => {
   })
 
   it("a g typed before it opened does not join a g typed after it closed", () => {
-    const moveSelection = vi.fn()
-    keys(["g"], { moveSelection })
+    const moveCursor = vi.fn()
+    keys(["g"], { moveCursor })
     keys(["x"], withOverlay({ settingsOpen: true }))
-    keys(["g"], { moveSelection })
-    expect(moveSelection).not.toHaveBeenCalled()
+    keys(["g"], { moveCursor })
+    expect(moveCursor).not.toHaveBeenCalled()
   })
 })

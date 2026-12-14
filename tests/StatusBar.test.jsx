@@ -10,10 +10,10 @@ vi.mock("../src/renderer/src/hooks/useSettings.jsx", () => ({ useSettings: () =>
 
 function setup(
   entries = [],
-  { curMode = "normal", showDotFiles = false, selectedFiles = [] } = {}
+  { curMode = "normal", showDotFiles = false, selectedFiles = [], typeExclusions = [""] } = {}
 ) {
   ui = { curMode }
-  settings = { showDotFiles }
+  settings = { showDotFiles, typeExclusions }
   tabs = {
     activeTab: "1",
     selectedFiles,
@@ -44,13 +44,21 @@ describe("counts", () => {
 
   it("leaves out dotfiles when they are hidden", () => {
     setup([file(".bashrc"), file("notes.md"), dir(".config"), dir("src")])
-    expect(screen.getByText("1 Files")).toBeTruthy()
-    expect(screen.getByText("1 Directories")).toBeTruthy()
+    expect(screen.getByText("1 File")).toBeTruthy()
+    expect(screen.getByText("1 Directory")).toBeTruthy()
   })
 
   it("includes dotfiles when they are shown", () => {
     setup([file(".bashrc"), file("notes.md"), dir(".config"), dir("src")], {
       showDotFiles: true
+    })
+    expect(screen.getByText("2 Files")).toBeTruthy()
+    expect(screen.getByText("2 Directories")).toBeTruthy()
+  })
+
+  it("leaves out files whose type is excluded, like the file list does", () => {
+    setup([file("a.txt"), file("c.txt"), file("b.png"), dir("src"), dir("pics.png")], {
+      typeExclusions: [".png"]
     })
     expect(screen.getByText("2 Files")).toBeTruthy()
     expect(screen.getByText("2 Directories")).toBeTruthy()

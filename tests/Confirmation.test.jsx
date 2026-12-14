@@ -102,11 +102,11 @@ describe("keyboard", () => {
     await expect(promise).resolves.toBe(false)
   })
 
-  it("does not move the file selection behind it", () => {
+  it("does not move the file cursor behind it", () => {
     open()
-    const moveSelection = vi.fn()
-    press("j", { moveSelection })
-    expect(moveSelection).not.toHaveBeenCalled()
+    const moveCursor = vi.fn()
+    press("j", { moveCursor })
+    expect(moveCursor).not.toHaveBeenCalled()
   })
 
   it("wins over a context menu that is still open underneath", async () => {

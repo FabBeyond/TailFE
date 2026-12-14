@@ -39,7 +39,9 @@ const File = memo(function File({
   setRenaming,
   typed,
   navigate,
-  refresh
+  refresh,
+  isCursor,
+  setCursor
 }) {
   const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation, typeExclusions } =
     useSettings()
@@ -56,12 +58,13 @@ const File = memo(function File({
 
   return (
     <div
-      className={`file ${isSelected ? "selected" : ""} ${file.name.startsWith(".") && darkenDotFiles ? "dotfile" : ""}`}
+      className={`file ${isSelected ? "selected" : ""} ${isCursor ? "cursor" : ""} ${file.name.startsWith(".") && darkenDotFiles ? "dotfile" : ""}`}
       data-context="file"
       data-id={path}
       data-is-directory={file.isDirectory}
       onClick={() => {
         onSelect([path])
+        setCursor(path)
       }}
       onDoubleClick={async () => {
         if (file.isDirectory) {
