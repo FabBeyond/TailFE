@@ -170,10 +170,14 @@ export function TabsProvider({ children, startupPath = "/" }) {
       ),
     [loadTab]
   )
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
     tabs.forEach((t) => reloadTab(t.id, t.path))
     setTreeVersion((prev) => prev + 1)
-  }, [tabs, reloadTab])
+    if (!cursor) return
+
+    const result = await window.api.exists(cursor)
+    if (result.error) setCursor((c) => (c === cursor ? null : c))
+  }, [tabs, reloadTab, cursor])
   const moveCursor = useCallback(
     (delta) => {
       const items = [...document.querySelectorAll(".file-list > .file")]
