@@ -25,13 +25,14 @@ export async function createFolder(dir, refresh) {
   refresh()
   return result.path
 }
-export async function rename(path, newPath, refresh) {
+export async function rename(path, newPath, refresh, setCursor) {
   const result = await window.api.rename(path, newPath)
   if (result.error) {
     showToast("Couldn't rename", errorMessage(result.error), "error")
     return false
   }
   refresh()
+  setCursor(newPath)
   return true
 }
 export async function openFile(path) {
