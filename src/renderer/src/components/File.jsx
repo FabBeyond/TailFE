@@ -105,10 +105,12 @@ const File = memo(function File({
                   )
                   return
                 }
-                const ok =
-                  name && name !== file.name && (await rename(path, newPath, refresh, setCursor))
+                const ok = name && name !== file.name && (await rename(path, newPath, refresh))
                 setRenaming(false)
-                if (ok) onSelect([newPath])
+                if (ok) {
+                  onSelect([newPath])
+                  setCursor(newPath)
+                }
               }}
               onCancel={() => setRenaming(false)}
             />

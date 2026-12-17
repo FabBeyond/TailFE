@@ -13,6 +13,12 @@ let tree
 function readDir(path) {
   return tree[path] ?? { error: "ENOENT" }
 }
+function exists(path) {
+  const paths = Object.entries(tree).flatMap(([parent, files]) =>
+    files.map((f) => (parent === "/" ? `/${f.name}` : `${parent}/${f.name}`))
+  )
+  return path === "/" || paths.includes(path) ? true : { error: "ENOENT" }
+}
 
 beforeEach(() => {
   tree = {
@@ -20,7 +26,10 @@ beforeEach(() => {
     "/home": [dir("user")],
     "/home/user": [file("notes.md"), file("todo.md")]
   }
-  mockApi({ readDir: vi.fn(async (path) => readDir(path)) })
+  mockApi({
+    readDir: vi.fn(async (path) => readDir(path)),
+    exists: vi.fn(async (path) => exists(path))
+  })
   vi.mocked(showToast).mockClear()
 })
 
@@ -440,7 +449,7 @@ describe("refresh", () => {
       path === "/" ? slow.promise : readDir(path)
     )
 
-    act(() => result.current.refresh())
+    await act(async () => result.current.refresh())
     await act(() => result.current.navigate("1", "/home"))
     await act(async () => slow.resolve(tree["/"]))
 
