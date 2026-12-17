@@ -93,6 +93,7 @@ const File = memo(function File({
                 const newPath = concatPath(tabPath, name)
                 const trimmedName = name.trim()
                 if (
+                  trimmedName === "" ||
                   trimmedName === "." ||
                   trimmedName === ".." ||
                   trimmedName.includes("/") ||

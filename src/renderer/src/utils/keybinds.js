@@ -78,17 +78,19 @@ const NORMAL_KEYS = {
   },
   gp: (states) => states.setPropertiesShown(true),
   gc: (states) => {
-    const { selectedFiles, getSelectedEntry, activeTab, setMenu } = states
-    if (!selectedFiles.length) return
+    const { getTargets, getSelectedEntry, activeTab, setMenu } = states
+    const targets = getTargets()
+    if (!targets.length) return
+    const target = targets[0]
 
-    const entry = getSelectedEntry(activeTab, selectedFiles[0])
-    const domEntry = document.querySelector(`.file[data-id="${CSS.escape(selectedFiles[0])}"]`)
+    const entry = getSelectedEntry(activeTab, target)
+    const domEntry = document.querySelector(`.file[data-id="${CSS.escape(target)}"]`)
 
     setMenu({
       x: domEntry.getBoundingClientRect().left,
       y: domEntry.getBoundingClientRect().top,
       type: "file",
-      target: selectedFiles[0],
+      target: target,
       isDirectory: entry.isDirectory
     })
   },
@@ -128,11 +130,14 @@ const NORMAL_KEYS = {
 }
 
 const NORMAL_NAMED_KEYS = {
-  F2: ({ getTargets, setRenaming }) => {
-    if (getTargets().length === 1) setRenaming(true)
+  F2: ({ getTargets, setRenaming, setSelectedFiles }) => {
+    if (getTargets().length === 1) {
+      setSelectedFiles(getTargets())
+      setRenaming(true)
+    }
   },
-  Enter: async ({ navigate, activeTab, getSelectedEntry, selectedFiles }) => {
-    const path = selectedFiles[0]
+  Enter: async ({ navigate, activeTab, getSelectedEntry, getTargets }) => {
+    const path = getTargets()[0]
     const entry = getSelectedEntry(activeTab, path)
     if (!entry) return
 
@@ -166,7 +171,7 @@ const INSERT_KEYS = {
 }
 
 const VISUAL_KEYS = {
-  ...pick(NORMAL_KEYS, [",", ".", "dd", "gp", "gc", "gs", "gg", "G"]),
+  ...pick(NORMAL_KEYS, [",", ".", "dd", "gp", "gc", "gs"]),
   v: ({ setCurMode }) => setCurMode("normal"),
   j: (states) => states.expandSelection(1),
   k: (states) => states.expandSelection(-1),
@@ -176,7 +181,9 @@ const VISUAL_KEYS = {
 
     deleteFile(target, states.refresh, states.showDeleteConfirmation)
     states.setCurMode("normal")
-  }
+  },
+  G: (states) => states.expandSelection(Infinity),
+  gg: (states) => states.expandSelection(-Infinity)
 }
 
 const VISUAL_NAMED_KEYS = {
