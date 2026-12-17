@@ -128,7 +128,10 @@ export function TabsProvider({ children, startupPath = "/" }) {
       const historyIndex = tab.historyIndex + step
       if (historyIndex < 0 || historyIndex >= tab.history.length) return
       const ok = await loadTab(id, tab.history[historyIndex], (tab) => ({ ...tab, historyIndex }))
-      if (ok) setSelectedFiles([])
+      if (ok) {
+        setCursor(null)
+        setSelectedFiles([])
+      }
     },
     [getTab, loadTab]
   )
