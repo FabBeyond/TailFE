@@ -6,7 +6,6 @@ import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
 import { bytesToReadable, fileTypeLabel, isExcluded } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
-import { confirm } from "../utils/confirmation.js"
 import { showToast } from "../utils/toast.js"
 
 function RenameInput({ initialName, onSubmit, onCancel }) {
@@ -64,12 +63,7 @@ const File = memo(function File({
         if (file.isDirectory) {
           navigate(tabId, path)
         } else {
-          if (showExecutionConfirmation && file.needsExecWarning) {
-            const result = await confirm("This is an executable file!", "Run", "Cancel")
-            if (!result) return
-          }
-
-          await openFile(path)
+          await openFile(path, showExecutionConfirmation && file.needsExecWarning)
         }
       }}
       draggable={!isRenaming}

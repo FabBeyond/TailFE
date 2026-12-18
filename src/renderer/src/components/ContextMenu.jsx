@@ -35,10 +35,17 @@ function ContextMenu() {
     removeTab,
     getNeighbourID,
     refresh,
-    tabs
+    tabs,
+    getSelectedEntry
   } = useTabs()
-  const { showDeleteConfirmation, categorizeDays, updateSetting, places, showZipBombWarning } =
-    useSettings()
+  const {
+    showDeleteConfirmation,
+    showExecutionConfirmation,
+    categorizeDays,
+    updateSetting,
+    places,
+    showZipBombWarning
+  } = useSettings()
   const menuRef = useRef(null)
   const [submenu, setSubmenu] = useState(null)
   const { updateFolderSetting, folders } = useFolderSettings()
@@ -97,7 +104,10 @@ function ContextMenu() {
           if (menu.isDirectory) {
             navigate(activeTab, menu.target)
           } else {
-            await openFile(menu.target)
+            await openFile(
+              menu.target,
+              showExecutionConfirmation && getSelectedEntry(menu.target).needsExecWarning
+            )
           }
         }
       },

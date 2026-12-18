@@ -34,7 +34,12 @@ export async function rename(path, newPath, refresh) {
   refresh()
   return true
 }
-export async function openFile(path) {
+export async function openFile(path, needsExecWarning) {
+  if (needsExecWarning) {
+    const result = await confirm("This is an executable file!", "Run", "Cancel")
+    if (!result) return
+  }
+
   const result = await window.api.openFile(path)
   if (result.noProgram) {
     showToast("No default app", "No program is set to open this file type", "warning")
