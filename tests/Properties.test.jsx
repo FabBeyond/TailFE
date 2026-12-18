@@ -10,7 +10,12 @@ vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({
 }))
 
 function renderFor(entry, path) {
-  tabs = { activeTab: "1", selectedFiles: [path], getSelectedEntry: () => entry }
+  tabs = {
+    activeTab: "1",
+    selectedFiles: [path],
+    getTargets: () => [path],
+    getSelectedEntry: () => entry
+  }
   return render(<Properties />)
 }
 

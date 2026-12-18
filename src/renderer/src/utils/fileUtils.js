@@ -53,3 +53,8 @@ export function getPermissionString(mode) {
 
   return type + perms
 }
+export function isExcluded(file, typeExclusions) {
+  const ext = getFileExtension(file.name)
+  if (file.isDirectory || !ext) return false
+  return typeExclusions.some((te) => te.toLowerCase() === `.${ext}`)
+}

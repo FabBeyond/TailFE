@@ -130,9 +130,9 @@ const NORMAL_KEYS = {
 }
 
 const NORMAL_NAMED_KEYS = {
-  F2: ({ getTargets, setRenaming, setSelectedFiles }) => {
+  F2: ({ getTargets, setRenaming, setSelectedFiles, selectedFiles }) => {
     if (getTargets().length === 1) {
-      setSelectedFiles(getTargets())
+      if (!selectedFiles.length) setSelectedFiles(getTargets())
       setRenaming(true)
     }
   },

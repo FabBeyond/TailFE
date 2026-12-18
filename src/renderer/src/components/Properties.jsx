@@ -92,10 +92,10 @@ function Property({ item, file, path }) {
 
 function Properties() {
   const { propertiesShown, setPropertiesShown } = useUI()
-  const { activeTab, selectedFiles, getSelectedEntry } = useTabs()
+  const { activeTab, getTargets, getSelectedEntry } = useTabs()
 
-  const path = selectedFiles[0]
-  const file = getSelectedEntry(activeTab, path)
+  const target = getTargets()[0]
+  const file = getSelectedEntry(activeTab, target)
 
   if (!propertiesShown || !file) return null
 
@@ -120,7 +120,7 @@ function Properties() {
         </div>
         <div className="properties-infos">
           {PROPERTIES.map((item) => (
-            <Property key={item.Name} item={item} file={file} path={path} />
+            <Property key={item.Name} item={item} file={file} path={target} />
           ))}
         </div>
       </div>

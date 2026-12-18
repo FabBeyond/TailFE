@@ -78,7 +78,7 @@ const settingsSchema = [
         desc: "Sort folders before files",
         type: "toggle"
       },
-      { type: "label", labe: "SIDEBAR" },
+      { type: "label", label: "SIDEBAR" },
       // add sidebar stuff to toggle n shi
       {
         key: "typeExclusions",

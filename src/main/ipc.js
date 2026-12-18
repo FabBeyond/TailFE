@@ -105,6 +105,8 @@ async function exists(path) {
 }
 
 function needsWarning(path, stats) {
+  if (stats?.isDirectory()) return false
+
   const ext = extname(path).slice(1).toLowerCase()
   if (EXECUTABLE_EXTENSIONS.includes(ext)) return true
   if (process.platform === "win32") return false
@@ -276,7 +278,17 @@ export function registerIpcHandlers() {
       const { bavail, bsize } = await fs.statfs(dirname(path))
       if (total > bavail * bsize) return { error: "ENOSPC" }
 
-      const destDir = join(dirname(path), basename(path, extname(path)))
+      const base = join(dirname(path), basename(path, extname(path)))
+      let destDir
+      for (let i = 1; ; i++) {
+        destDir = i === 1 ? base : `${base} (${i})`
+        try {
+          await fs.mkdir(destDir)
+          break
+        } catch (err) {
+          if (err.code !== "EEXIST") throw err
+        }
+      }
       for (const entry of entries) {
         const outPath = resolve(destDir, entry.fileName)
         if (!outPath.startsWith(resolve(destDir) + sep)) continue
@@ -290,7 +302,7 @@ export function registerIpcHandlers() {
         await pipeline(readStream, createWriteStream(outPath))
       }
     } finally {
-      zipFile.close
+      zipFile.close()
     }
   })
   handle("create-archive", async (paths, destZip) => {

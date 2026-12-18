@@ -4,7 +4,7 @@ import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
 import { rename, openFile } from "../utils/fileActions.js"
-import { bytesToReadable, fileTypeLabel, getFileExtension } from "../utils/fileUtils.js"
+import { bytesToReadable, fileTypeLabel, isExcluded } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
 import { confirm } from "../utils/confirmation.js"
 import { showToast } from "../utils/toast.js"
@@ -48,13 +48,7 @@ const File = memo(function File({
 
   const path = concatPath(tabPath, file.name)
 
-  const trimmedTypeExclusions = typeExclusions.filter((te) => te !== "")
-  if (
-    !file.isDirectory &&
-    trimmedTypeExclusions.length != 0 &&
-    trimmedTypeExclusions.includes("." + getFileExtension(path))
-  )
-    return
+  if (isExcluded(file, typeExclusions)) return
 
   return (
     <div
@@ -93,7 +87,6 @@ const File = memo(function File({
                 const newPath = concatPath(tabPath, name)
                 const trimmedName = name.trim()
                 if (
-                  trimmedName === "" ||
                   trimmedName === "." ||
                   trimmedName === ".." ||
                   trimmedName.includes("/") ||
@@ -106,7 +99,9 @@ const File = memo(function File({
                   )
                   return
                 }
-                const ok = name && name !== file.name && (await rename(path, newPath, refresh))
+
+                const ok =
+                  trimmedName && name !== file.name && (await rename(path, newPath, refresh))
                 setRenaming(false)
                 if (ok) {
                   onSelect([newPath])

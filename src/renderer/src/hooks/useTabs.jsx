@@ -167,6 +167,13 @@ export function TabsProvider({ children, startupPath = "/" }) {
         (tab, loaded) => {
           if (tab.path !== startPath) return null
           if (loaded === startPath) return tab
+          if (tab.history[tab.historyIndex - 1] === loaded) {
+            return {
+              ...tab,
+              history: tab.history.toSpliced(tab.historyIndex, 1),
+              historyIndex: tab.historyIndex - 1
+            }
+          }
           return { ...tab, history: tab.history.with(tab.historyIndex, loaded) }
         },
         true
@@ -198,7 +205,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
       const items = [...document.querySelectorAll(".file-list > .file")]
 
       if (visualAnchor.current === null) {
-        visualAnchor.current = cursor
+        visualAnchor.current = cursor ?? selectedFiles.at(-1)
         visualDelta.current = 0
       }
 
@@ -218,7 +225,7 @@ export function TabsProvider({ children, startupPath = "/" }) {
       setCursor(items.at(anchorIdx + visualDelta.current).dataset.id)
       items[cursorIdx].scrollIntoView({ block: "nearest" })
     },
-    [cursor]
+    [cursor, selectedFiles]
   )
   const getTargets = useCallback(
     () => (selectedFiles.length ? selectedFiles : cursor ? [cursor] : []),

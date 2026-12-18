@@ -3,7 +3,7 @@ import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
 import { startColumnResize } from "../utils/resize"
-import { sortFiles, visibleFiles } from "../utils/fileUtils.js"
+import { isExcluded, sortFiles, visibleFiles } from "../utils/fileUtils.js"
 import File from "./File"
 import { ChevronUp } from "lucide-react"
 import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
@@ -50,7 +50,8 @@ const DOWNLOADS_CATEGORIES = (t) => {
 }
 
 function Tab() {
-  const { mainZoom, sortingMode, foldersOnTop, showDotFiles, categorizeDays } = useSettings()
+  const { mainZoom, sortingMode, foldersOnTop, showDotFiles, categorizeDays, typeExclusions } =
+    useSettings()
   const { folders } = useFolderSettings()
   const {
     getFiles,
@@ -75,7 +76,9 @@ function Tab() {
     return () => clearInterval(id)
   }, [])
 
-  const files = visibleFiles(getFiles(activeTab), showDotFiles)
+  const files = visibleFiles(getFiles(activeTab), showDotFiles).filter(
+    (file) => !isExcluded(file, typeExclusions)
+  )
 
   let fileCategories = {
     today: { label: "Today", files: [] },
