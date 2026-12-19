@@ -22,6 +22,7 @@ import Settings from "./components/Settings.jsx"
 import StatusBar from "./components/StatusBar.jsx"
 import SetupScreen from "./components/SetupScreen.jsx"
 import { useSearch } from "./hooks/useSearch.jsx"
+import SearchResults from "./components/SearchResults.jsx"
 
 function App() {
   const settings = useSettings()
@@ -155,6 +156,7 @@ function App() {
       ></div>
       <Confirmation />
       {settingsOpen && <Settings />}
+      <SearchResults />
     </div>
   )
 }

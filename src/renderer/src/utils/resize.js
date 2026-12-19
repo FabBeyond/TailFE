@@ -6,9 +6,15 @@ export function startResize(e, startWidth, onResize) {
 
   const startX = e.clientX
 
-  trackPointer((moveEvent) => {
-    onResize(startWidth + (moveEvent.clientX - startX))
-  })
+  trackPointer((moveEvent) => onResize(startWidth + (moveEvent.clientX - startX)))
+}
+export function startResizeDelta(e, startValue, onResize) {
+  e.stopPropagation()
+  e.preventDefault()
+
+  const startX = e.clientX
+
+  trackPointer((moveEvent) => onResize(startValue - (moveEvent.clientX - startX)))
 }
 export function startColumnResize(e, columnWidths, setColumnWidths, column) {
   startResize(e, columnWidths[column], (newWidth) => {

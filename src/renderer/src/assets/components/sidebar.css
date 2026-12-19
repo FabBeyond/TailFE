@@ -14,7 +14,7 @@
 .sidebar-resize-handle {
   position: absolute;
   top: 0;
-  right: -2px;
+  right: -8px;
   height: 100%;
 }
 .places {

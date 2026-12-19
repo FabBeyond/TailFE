@@ -1,8 +1,11 @@
 import { Fragment, useState } from "react"
 import { useTabs } from "../hooks/useTabs"
+import { useSearch } from "../hooks/useSearch"
 import { useUI } from "../hooks/useUI"
 import { removeLastPathElement, pathParts } from "../utils/paths"
 import { ChevronLeftIcon, ChevronRightIcon, ArrowUp, SettingsIcon } from "lucide-react"
+import { useSettings } from "../hooks/useSettings"
+import { startResize, startResizeDelta } from "../utils/resize"
 
 function AddressInput({ initialPath, activeTab, setPathWriting, navigate }) {
   const [tempPath, setTempPath] = useState(initialPath)
@@ -51,12 +54,37 @@ function SlashSeparator() {
     </div>
   )
 }
+function Search() {
+  const [input, setInput] = useState("")
+  const { search } = useSearch()
+  const { getPath, activeTab } = useTabs()
+  const { searchWidth } = useSettings()
+
+  return (
+    <input
+      value={input}
+      onChange={(e) => setInput(e.target.value)}
+      className="search-input"
+      placeholder="Search..."
+      style={{ width: `${searchWidth}px` }}
+      onKeyUp={(e) => {
+        if (e.key === "Enter") {
+          if (input !== "") search(getPath(activeTab), input)
+          e.target.blur()
+        } else if (e.key === "Escape") {
+          e.target.blur()
+        }
+      }}
+    />
+  )
+}
 
 function TopBar() {
   const { activeTab, moveInHistory, getPath, canMoveHistory, navigate } = useTabs()
   const { pathWriting, setPathWriting, setSettingsOpen } = useUI()
   const splitPaths = pathParts(getPath(activeTab))
   const historyMove = canMoveHistory(activeTab)
+  const { searchWidth, updateSetting } = useSettings()
 
   return (
     <div className="top-bar">
@@ -98,6 +126,16 @@ function TopBar() {
           setPathWriting={setPathWriting}
         />
       )}
+      <div
+        className="resize-handle"
+        style={{ height: "40px" }}
+        onMouseDown={(e) => {
+          startResizeDelta(e, searchWidth, (width) => {
+            updateSetting("searchWidth", width)
+          })
+        }}
+      />
+      <Search />
       <SettingsIcon onClick={() => setSettingsOpen(true)} />
     </div>
   )

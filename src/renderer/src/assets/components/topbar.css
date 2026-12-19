@@ -27,7 +27,8 @@
 }
 .address-bar {
   display: flex;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 40px;
   padding: 0 10px;
   border: var(--border-width) solid var(--border-input);
@@ -47,4 +48,18 @@
 .slash-separator {
   margin: 0 10px;
   color: var(--text-muted);
+}
+.search-input {
+  display: flex;
+  height: 40px;
+  padding: 0 10px;
+  border: var(--border-width) solid var(--border-input);
+  border-radius: var(--radius-md);
+  align-items: center;
+  background-color: var(--menus);
+  color: var(--text-color);
+}
+.top-bar > .resize-handle {
+  margin: 0 -11px;
+  transform: none;
 }

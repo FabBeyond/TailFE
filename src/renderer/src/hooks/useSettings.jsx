@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS = {
   darkenDotFiles: true,
   mainZoom: 20,
   columnWidths: { nameCol: 300, sizeCol: 150, typeCol: 120 },
+  searchWidth: 300,
   sidebarWidth: 200,
   foldersOnTop: true,
   dragDeadzone: 20,
