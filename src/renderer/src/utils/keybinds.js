@@ -108,7 +108,9 @@ const NORMAL_KEYS = {
     console.log(states.clipboard.current)
 
     moveFiles(states.clipboard.current, states.getPath(states.activeTab), true, states.refresh)
-  }
+  },
+  "/": async (states) =>
+    console.log(await states.search(states.getPath(states.activeTab), "ambershadow"))
 
   // agt: (states) => {
   //   const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states

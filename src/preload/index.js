@@ -25,5 +25,11 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("dir-changed", listener)
     return () => ipcRenderer.removeListener("dir-changed", listener)
   },
+  search: (id, dir, term) => ipcRenderer.invoke("search", id, dir, term),
+  onSearchResults: (cb) => {
+    const listener = (_e, data) => cb(data)
+    ipcRenderer.on("search-results", listener)
+    return () => ipcRenderer.removeListener("search-results", listener)
+  },
   platform: process.platform
 })

@@ -21,20 +21,22 @@ import Confirmation from "./components/Confirmation.jsx"
 import Settings from "./components/Settings.jsx"
 import StatusBar from "./components/StatusBar.jsx"
 import SetupScreen from "./components/SetupScreen.jsx"
+import { useSearch } from "./hooks/useSearch.jsx"
 
 function App() {
   const settings = useSettings()
   const usedTabs = useTabs()
   const ui = useUI()
+  const search = useSearch()
   const { activeTab, setActiveTab, setSelectedFiles, tabs } = usedTabs
   const { setMenu, settingsOpen } = ui
 
   // merged view of all contexts for window listeners and drag handlers
-  const statesRef = useRef({ ...settings, ...usedTabs, ...ui })
+  const statesRef = useRef({ ...settings, ...usedTabs, ...ui, ...search })
   const dragBoxRef = useRef(null)
 
   useEffect(() => {
-    statesRef.current = { ...settings, ...usedTabs, ...ui }
+    statesRef.current = { ...settings, ...usedTabs, ...ui, ...search }
   })
 
   useEffect(() => {

@@ -71,6 +71,7 @@ const EXTRACT_LIMITS = {
 let dragIcon = null
 const PNG_DATA_URL = "data:image/png;base64,"
 const watchers = new Map()
+const activeSearch = new Map()
 
 const execFileAsync = promisify(execFile)
 
@@ -171,20 +172,24 @@ function setWatchedDirs(sender, dirs) {
     } catch {}
   }
 }
+async function readDir(dirPath) {
+  if (process.platform === "win32" && dirPath === "/") return listDrives()
+  const entries = await fs.readdir(dirPath, { withFileTypes: true })
+
+  return entries.map((e) => ({
+    name: e.name,
+    path: join(dirPath, e.name),
+    isDirectory: e.isDirectory(),
+    symlink: e.isSymbolicLink(),
+    size: null,
+    lastModified: null,
+    pending: true
+  }))
+}
 
 export function registerIpcHandlers() {
   handle("read-dir", async (dirPath) => {
-    if (process.platform === "win32" && dirPath === "/") return listDrives()
-    const entries = await fs.readdir(dirPath, { withFileTypes: true })
-
-    return entries.map((e) => ({
-      name: e.name,
-      isDirectory: e.isDirectory(),
-      symlink: e.isSymbolicLink(),
-      size: null,
-      lastModified: null,
-      pending: true
-    }))
+    return readDir(dirPath)
   })
   handle("stat-entries", async (dirPath, names) => {
     return Promise.all(
@@ -381,4 +386,30 @@ export function registerIpcHandlers() {
     event.sender.startDrag({ file: files[0], files, icon: image })
   })
   ipcMain.on("set-watched-dirs", (e, dirs) => setWatchedDirs(e.sender, dirs))
+  ipcMain.handle("search", async (e, id, dir, term) => {
+    const sender = e.sender
+    activeSearch.set(sender.id, id)
+    const stale = () => sender.isDestroyed() || activeSearch.get(sender.id) !== id
+
+    let level = [dir]
+    for (let depth = 0; depth < 3 && level.length; depth++) {
+      const next = []
+      for (const path of level) {
+        if (stale()) return
+        let entries
+        try {
+          entries = await readDir(path)
+        } catch {
+          continue
+        }
+
+        const matches = entries.filter((en) => en.name.includes(term))
+        if (matches.length) sender.send("search-results", { id, entries: matches })
+        for (const en of entries) if (en.isDirectory) next.push(en.path)
+      }
+      level = next
+    }
+
+    if (!stale()) sender.send("search-results", { id, entries: [], done: true })
+  })
 }
