@@ -13,7 +13,10 @@ function SearchResults() {
   const { navigate, activeTab } = useTabs()
   const { overlay, setOverlay } = useUI()
 
-  if (!results.length || overlay?.type !== "searchresults") return null
+  if (overlay?.type !== "searchresults") return null
+  const style = !results.length
+    ? { display: "flex", alignItems: "center", justifyContent: "center" }
+    : {}
 
   return (
     <div className="properties-blocker" onClick={() => setOverlay(null)}>
@@ -26,18 +29,30 @@ function SearchResults() {
           <p>Search Results</p>
           <XIcon onClick={() => setOverlay(null)} className="close-button" />
         </div>
-        <div className="search-results">
-          {results.map((r) => (
-            <Result
-              key={r.path}
-              file={r}
-              darkenDotFiles={darkenDotFiles}
-              term={term}
-              navigate={navigate}
-              activeTab={activeTab}
-            />
-          ))}
-          {!done && <p>Searching...</p>}
+        <div className="search-results" style={style}>
+          {results.length ? (
+            <>
+              {results.map((r) => (
+                <Result
+                  key={r.path}
+                  file={r}
+                  darkenDotFiles={darkenDotFiles}
+                  term={term}
+                  navigate={navigate}
+                  activeTab={activeTab}
+                />
+              ))}
+              {!done && <p>Searching...</p>}
+            </>
+          ) : (
+            <>
+              {done ? (
+                <p className="search-res-preview">{"Searching..."}</p>
+              ) : (
+                <p className="search-res-preview">No results found</p>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

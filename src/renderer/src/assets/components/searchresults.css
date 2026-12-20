@@ -3,3 +3,8 @@
   overflow-y: auto;
   height: 70vh;
 }
+.search-res-preview {
+  color: var(--text-color);
+  font-size: 50px;
+  font-weight: 600;
+}
