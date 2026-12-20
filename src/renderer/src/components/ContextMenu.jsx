@@ -14,7 +14,8 @@ import {
   EyeIcon,
   CalendarIcon,
   ChevronRightIcon,
-  StarIcon
+  StarIcon,
+  XIcon
 } from "lucide-react"
 import { errorMessage, showToast } from "../utils/toast.js"
 import { concatPath, getCurrentDirName, IS_WIN } from "../utils/paths"
@@ -213,7 +214,7 @@ function ContextMenu() {
     [
       {
         name: "Close Tab",
-        icon: TrashIcon,
+        icon: XIcon,
         show: isTab,
         action: () => {
           if (tabs.length === 1) {

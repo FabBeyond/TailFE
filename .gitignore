@@ -44,3 +44,5 @@ coverage/
 .DS_Store
 Thumbs.db
 AUDIT.md
+
+audittests/

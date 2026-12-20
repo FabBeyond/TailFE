@@ -15,6 +15,8 @@ const [initialSettings, initialFolderSettings] = await Promise.all([
   window.api.loadFolderSettings()
 ])
 
+document.documentElement.dataset.platform = window.api.platform
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <SettingsProvider initialSettings={initialSettings}>

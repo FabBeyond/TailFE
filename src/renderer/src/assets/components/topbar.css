@@ -63,3 +63,20 @@
   margin: 0 -11px;
   transform: none;
 }
+.top-bar {
+  app-region: drag;
+  -webkit-app-region: drag;
+  padding-right: calc(30px + 100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+[data-platform="darwin"] .top-bar {
+  padding-left: 90px;
+}
+
+.top-bar button,
+.top-bar input,
+.top-bar svg,
+.top-bar .address-bar,
+.top-bar .resize-handle {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}

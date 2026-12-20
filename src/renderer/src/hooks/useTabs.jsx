@@ -108,13 +108,13 @@ export function TabsProvider({ children, startupPath = "/" }) {
     [loadTab, resetVisual]
   )
   const addTab = useCallback(
-    (path = "/") => {
+    (path = startupPath) => {
       const id = crypto.randomUUID()
       setTabs((prev) => [...prev, { id, path, files: [], history: [path], historyIndex: 0 }])
       loadTab(id, path)
       return id
     },
-    [loadTab]
+    [loadTab, startupPath]
   )
   const removeTab = useCallback((id) => {
     setTabs((prev) => prev.filter((tab) => tab.id !== id))

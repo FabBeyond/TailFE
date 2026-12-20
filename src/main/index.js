@@ -8,7 +8,13 @@ function createWindow() {
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
+    minHeight: 300,
+    minWidth: 800,
     show: false,
+    titleBarStyle: "hidden",
+    ...(process.platform === "darwin"
+      ? { trafficLightPosition: { x: 20, y: 22 } }
+      : { titleBarOverlay: { color: "#1a1c22", symbolColor: "#e6e7eb", height: 60 } }),
     autoHideMenuBar: true,
     ...(process.platform === "linux" ? { icon } : {}),
     webPreferences: {
