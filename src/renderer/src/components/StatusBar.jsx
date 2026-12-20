@@ -6,7 +6,7 @@ import { useUI } from "../hooks/useUI"
 function StatusBar() {
   const { getFiles, activeTab, selectedFiles } = useTabs()
   const { showDotFiles, typeExclusions } = useSettings()
-  const { curMode } = useUI()
+  const { curMode, kbdSearchLet } = useUI()
 
   const files = { files: [], dirs: [] }
   getFiles(activeTab).map((file) =>
@@ -33,6 +33,9 @@ function StatusBar() {
         </>
       )}
       <div style={{ flex: 1 }} />
+      <div className="insert-typed">
+        <p>{kbdSearchLet}</p>
+      </div>
       <div className="mode-indicator">
         <p>{curMode.toUpperCase()}</p>
       </div>
