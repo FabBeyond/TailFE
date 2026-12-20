@@ -10,6 +10,7 @@ export function UIProvider({ children }) {
   const [curMode, setCurMode] = useState("normal")
   const [kbdSearchLet, setKdbSearchLet] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [searchResultsOpen, setSearchResultsOpen] = useState(false)
 
   const value = useMemo(
     () => ({
@@ -26,9 +27,20 @@ export function UIProvider({ children }) {
       kbdSearchLet,
       setKdbSearchLet,
       settingsOpen,
-      setSettingsOpen
+      setSettingsOpen,
+      searchResultsOpen,
+      setSearchResultsOpen
     }),
-    [menu, renaming, propertiesShown, pathWriting, curMode, kbdSearchLet, settingsOpen]
+    [
+      menu,
+      renaming,
+      propertiesShown,
+      pathWriting,
+      curMode,
+      kbdSearchLet,
+      settingsOpen,
+      searchResultsOpen
+    ]
   )
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>

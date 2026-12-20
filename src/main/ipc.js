@@ -392,7 +392,7 @@ export function registerIpcHandlers() {
     const stale = () => sender.isDestroyed() || activeSearch.get(sender.id) !== id
 
     let level = [dir]
-    for (let depth = 0; depth < 3 && level.length; depth++) {
+    for (let depth = 0; depth < 100 && level.length; depth++) {
       const next = []
       for (const path of level) {
         if (stale()) return

@@ -64,7 +64,8 @@
   margin-top: 10px;
   padding-bottom: 30px;
 }
-.file-list button {
+.file-list button,
+.search-res-file button {
   display: flex;
   align-items: center;
   background: none;

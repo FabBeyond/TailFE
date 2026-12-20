@@ -5,7 +5,7 @@ import { useUI } from "../hooks/useUI"
 import { removeLastPathElement, pathParts } from "../utils/paths"
 import { ChevronLeftIcon, ChevronRightIcon, ArrowUp, SettingsIcon } from "lucide-react"
 import { useSettings } from "../hooks/useSettings"
-import { startResize, startResizeDelta } from "../utils/resize"
+import { startResizeDelta } from "../utils/resize"
 
 function AddressInput({ initialPath, activeTab, setPathWriting, navigate }) {
   const [tempPath, setTempPath] = useState(initialPath)
