@@ -70,6 +70,47 @@ describe("Enter in normal mode", () => {
   })
 })
 
+describe.each(["Enter", "l"])("%s on an executable", (key) => {
+  const states = () => ({
+    navigate: vi.fn(),
+    setCurMode: vi.fn(),
+    selectedFiles: ["/home/run.sh"],
+    getSelectedEntry: () => file("run.sh")
+  })
+
+  beforeEach(() => {
+    api.openFile.mockResolvedValueOnce({
+      needsConfirm: true,
+      token: "t1",
+      name: "run.sh",
+      path: "/home/run.sh"
+    })
+  })
+
+  it("shows the run confirmation", async () => {
+    press(key, states())
+    await vi.waitFor(() =>
+      expect(getConfirmation()).toMatchObject({ title: 'Run "run.sh"?', confirmText: "Run" })
+    )
+    expect(api.openFile.mock.calls).toEqual([["/home/run.sh"]])
+  })
+
+  it("runs the file after Run", async () => {
+    press(key, states())
+    await vi.waitFor(() => expect(getConfirmation()).not.toBeNull())
+    answerConfirmation(true)
+    await vi.waitFor(() => expect(api.openFile).toHaveBeenLastCalledWith("/home/run.sh", "t1"))
+  })
+
+  it("does not run the file after Escape", async () => {
+    press(key, states())
+    await vi.waitFor(() => expect(getConfirmation()).not.toBeNull())
+    press("Escape", states())
+    await vi.waitFor(() => expect(getConfirmation()).toBeNull())
+    expect(api.openFile).toHaveBeenCalledOnce()
+  })
+})
+
 describe("zoom keys", () => {
   it.each([
     [".", 22],

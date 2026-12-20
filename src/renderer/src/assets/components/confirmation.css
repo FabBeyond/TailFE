@@ -14,6 +14,8 @@
 }
 .confirmation .msg {
   font-size: 20px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .confirm-buttons {
   display: flex;

@@ -34,13 +34,22 @@ export async function rename(path, newPath, refresh) {
   refresh()
   return true
 }
-export async function openFile(path, needsExecWarning) {
-  if (needsExecWarning) {
-    const result = await confirm("This is an executable file!", "Run", "Cancel")
-    if (!result) return
+export async function openFile(path) {
+  let result = await window.api.openFile(path)
+
+  if (result.needsConfirm) {
+    const ok = await confirm(
+      `${result.path}\n\nThis file can run code on your computer. Only run it if you trust where it came from.`,
+      { title: `Run "${result.name}"?`, confirmText: "Run", cancelText: "Cancel" }
+    )
+    if (!ok) return
+    result = await window.api.openFile(path, result.token)
+    if (result.needsConfirm) {
+      showToast("File changed", "The file changed after you confirmed, so it wasn't opened.")
+      return
+    }
   }
 
-  const result = await window.api.openFile(path)
   if (result.noProgram) {
     showToast("No default app", "No program is set to open this file type", "warning")
   } else if (result.error) {

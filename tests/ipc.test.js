@@ -304,6 +304,217 @@ describe("open-file", () => {
   })
 })
 
+describe("open-file exec confirmation", () => {
+  beforeEach(() => {
+    app.getPath.mockImplementation((p) => (p === "userData" ? tmp : ""))
+    execFile.mockImplementation((cmd, args, cb) => {
+      const stdout = args[1] === "filetype" ? "text/plain\n" : "org.gnome.TextEditor.desktop\n"
+      cb(null, { stdout, stderr: "" })
+    })
+  })
+
+  async function executable(name = "run.sh") {
+    const path = join(tmp, name)
+    await fs.writeFile(path, "")
+    await fs.chmod(path, 0o755)
+    return path
+  }
+
+  async function plainFile(name) {
+    const path = join(tmp, name)
+    await fs.writeFile(path, "")
+    await fs.chmod(path, 0o644)
+    return path
+  }
+
+  it("asks for confirmation instead of opening an executable", async () => {
+    const path = await executable()
+    expect(await call("open-file", path)).toEqual({
+      needsConfirm: true,
+      token: expect.any(String),
+      name: "run.sh",
+      path
+    })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("hands out a different token each time", async () => {
+    const path = await executable()
+    const first = await call("open-file", path)
+    const second = await call("open-file", path)
+    expect(first.token).not.toBe(second.token)
+  })
+
+  it("asks for files with an executable extension", async () => {
+    const path = await plainFile("setup.exe")
+    expect(await call("open-file", path)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("asks for executable extensions even when the file can't be stat'ed", async () => {
+    const path = join(tmp, "missing.exe")
+    expect(await call("open-file", path)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("asks for executable extensions on Windows", async () => {
+    setPlatform("win32")
+    const path = await plainFile("setup.exe")
+    expect(await call("open-file", path)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("opens the executable with the token it handed out", async () => {
+    const path = await executable()
+    const { token } = await call("open-file", path)
+    expect(await call("open-file", path, token)).toEqual({ success: true })
+    expect(shell.openPath).toHaveBeenCalledWith(path)
+  })
+
+  it("accepts a token only once", async () => {
+    const path = await executable()
+    const { token } = await call("open-file", path)
+    await call("open-file", path, token)
+    expect(await call("open-file", path, token)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).toHaveBeenCalledOnce()
+  })
+
+  it("rejects a token it never handed out", async () => {
+    const path = await executable()
+    await call("open-file", path)
+    expect(await call("open-file", path, "made-up")).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("rejects a token issued for another file", async () => {
+    const a = await executable("a.sh")
+    const b = await executable("b.sh")
+    const { token } = await call("open-file", a)
+    expect(await call("open-file", b, token)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("burns the pending token on a wrong attempt", async () => {
+    const a = await executable("a.sh")
+    const b = await executable("b.sh")
+    const { token } = await call("open-file", a)
+    await call("open-file", b, token)
+    expect(await call("open-file", a, token)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("only keeps the newest token", async () => {
+    const a = await executable("a.sh")
+    const b = await executable("b.sh")
+    const { token: older } = await call("open-file", a)
+    await call("open-file", b)
+    expect(await call("open-file", a, older)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("rejects the token when the file changed after asking", async () => {
+    const path = await executable()
+    const { token } = await call("open-file", path)
+    await fs.writeFile(path, "changed")
+    expect(await call("open-file", path, token)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("rejects the token when the file was replaced after asking", async () => {
+    const path = await executable()
+    const swap = await executable("swap.sh")
+    const { token } = await call("open-file", path)
+    await fs.rename(swap, path)
+    expect(await call("open-file", path, token)).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("rejects an expired token", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      const path = await executable()
+      const { token } = await call("open-file", path)
+      vi.setSystemTime(Date.now() + 61_000)
+      expect(await call("open-file", path, token)).toMatchObject({ needsConfirm: true })
+      expect(shell.openPath).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("accepts a token shortly before it expires", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      const path = await executable()
+      const { token } = await call("open-file", path)
+      vi.setSystemTime(Date.now() + 59_000)
+      expect(await call("open-file", path, token)).toEqual({ success: true })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("still reports noProgram for a confirmed executable without a default program", async () => {
+    execFile.mockImplementation((cmd, args, cb) => {
+      const stdout = args[1] === "filetype" ? "application/x-shellscript\n" : "\n"
+      cb(null, { stdout, stderr: "" })
+    })
+    const path = await executable()
+    const { token } = await call("open-file", path)
+    expect(await call("open-file", path, token)).toEqual({ noProgram: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+
+  it("opens plain files without asking", async () => {
+    const path = await plainFile("a.txt")
+    expect(await call("open-file", path)).toEqual({ success: true })
+    expect(shell.openPath).toHaveBeenCalledWith(path)
+  })
+
+  it("does not ask for folders, even with an executable-looking name", async () => {
+    const path = join(tmp, "folder.exe")
+    await fs.mkdir(path)
+    expect(await call("open-file", path)).not.toHaveProperty("needsConfirm")
+  })
+
+  it("makes invisible characters visible in the name and path", async () => {
+    const path = await executable("photo\u202Egpj.exe")
+    const result = await call("open-file", path)
+    expect(result.name).toBe("photo<U+202E>gpj.exe")
+    expect(result.path).toBe(join(tmp, "photo<U+202E>gpj.exe"))
+  })
+
+  it("makes control characters visible in the name", async () => {
+    const path = await executable("a\tb.sh")
+    expect((await call("open-file", path)).name).toBe("a<U+0009>b.sh")
+  })
+
+  it("opens executables directly when the setting is off", async () => {
+    await fs.writeFile(
+      join(tmp, "settings.json"),
+      JSON.stringify({ showExecutionConfirmation: false })
+    )
+    const path = await executable()
+    expect(await call("open-file", path)).toEqual({ success: true })
+    expect(shell.openPath).toHaveBeenCalledWith(path)
+  })
+
+  it("asks when the settings file doesn't mention the setting", async () => {
+    await fs.writeFile(join(tmp, "settings.json"), JSON.stringify({ mainZoom: 16 }))
+    expect(await call("open-file", await executable())).toMatchObject({ needsConfirm: true })
+  })
+
+  it("asks when there is no settings file", async () => {
+    expect(await call("open-file", await executable())).toMatchObject({ needsConfirm: true })
+  })
+
+  it("asks when the settings file is unreadable", async () => {
+    await fs.writeFile(join(tmp, "settings.json"), "{not json")
+    expect(await call("open-file", await executable())).toMatchObject({ needsConfirm: true })
+    expect(shell.openPath).not.toHaveBeenCalled()
+  })
+})
+
 describe.each(["settings", "folder-settings"])("load-config / save-config (%s)", (name) => {
   beforeEach(() => app.getPath.mockImplementation((p) => (p === "userData" ? tmp : "")))
 

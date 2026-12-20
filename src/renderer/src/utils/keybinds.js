@@ -64,7 +64,7 @@ const NORMAL_KEYS = {
     states.setCurMode("normal")
   },
   l: async (states) => {
-    const { getTargets, getSelectedEntry, activeTab, navigate, showExecutionConfirmation } = states
+    const { getTargets, getSelectedEntry, activeTab, navigate } = states
     const target = getTargets()
 
     const path = target[0]
@@ -72,7 +72,7 @@ const NORMAL_KEYS = {
     if (!entry) return
 
     if (entry.isDirectory) navigate(activeTab, path)
-    else await openFile(path, showExecutionConfirmation && entry.needsExecWarning)
+    else await openFile(path)
 
     states.setCurMode("normal")
   },

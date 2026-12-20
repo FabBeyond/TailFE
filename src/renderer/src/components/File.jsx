@@ -42,8 +42,7 @@ const File = memo(function File({
   isCursor,
   setCursor
 }) {
-  const { mainZoom, columnWidths, darkenDotFiles, showExecutionConfirmation, typeExclusions } =
-    useSettings()
+  const { mainZoom, columnWidths, darkenDotFiles, typeExclusions } = useSettings()
 
   const path = concatPath(tabPath, file.name)
 
@@ -63,7 +62,7 @@ const File = memo(function File({
         if (file.isDirectory) {
           navigate(tabId, path)
         } else {
-          await openFile(path, showExecutionConfirmation && file.needsExecWarning)
+          await openFile(path)
         }
       }}
       draggable={!isRenaming}

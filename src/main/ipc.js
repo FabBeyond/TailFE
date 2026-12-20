@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises"
 import { createWriteStream } from "node:fs"
 import { ZipArchive } from "archiver"
 import icon from "../../resources/icon.png?asset"
+import { randomUUID } from "node:crypto"
 
 const FILE_MANAGER_DESKTOP_IDS = [
   "org.gnome.nautilus.desktop",
@@ -69,6 +70,9 @@ const EXTRACT_LIMITS = {
   maxRatio: 100
 }
 let dragIcon = null
+const INVISIBLE_CHARS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\p{Cc}]/gu
+const EXEC_CONFIRM_TTL = 60_000
+let pendingExec = null
 const PNG_DATA_URL = "data:image/png;base64,"
 const watchers = new Map()
 const activeSearch = new Map()
@@ -186,6 +190,44 @@ async function readDir(dirPath) {
     pending: true
   }))
 }
+function visibleName(name) {
+  return name.replace(
+    INVISIBLE_CHARS,
+    (c) => `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`
+  )
+}
+function fileIdentity(stats) {
+  return stats ? `${stats.dev}:${stats.ino}:${stats.mtimeMs}:${stats.size}` : null
+}
+async function execConfirmEnabled() {
+  try {
+    const settings = JSON.parse(await fs.readFile(configPath("settings"), "utf8"))
+    return settings.showExecutionConfirmation !== false
+  } catch {
+    return true
+  }
+}
+function takeExecConfirmation(token, path, identity) {
+  const pending = pendingExec
+  pendingExec = null
+  return (
+    !!token &&
+    pending?.token === token &&
+    pending.path === path &&
+    pending.identity === identity &&
+    Date.now() < pending.expires
+  )
+}
+function requestExecConfirmation(path, identity) {
+  const token = randomUUID()
+  pendingExec = { token, path, identity, expires: Date.now() + EXEC_CONFIRM_TTL }
+  return {
+    needsConfirm: true,
+    token,
+    name: visibleName(basename(path)),
+    path: visibleName(path)
+  }
+}
 
 export function registerIpcHandlers() {
   handle("read-dir", async (dirPath) => {
@@ -230,8 +272,16 @@ export function registerIpcHandlers() {
     if (await exists(newPath)) return { error: "EEXIST" }
     await fs.rename(path, newPath)
   })
-  handle("open-file", async (path) => {
+  handle("open-file", async (path, token) => {
+    const stats = await fs.stat(path).catch(() => null)
+    if (needsWarning(path, stats) && (await execConfirmEnabled())) {
+      const identity = fileIdentity(stats)
+      if (!takeExecConfirmation(token, path, identity))
+        return requestExecConfirmation(path, identity)
+    }
+
     if (!(await hasDefaultProgram(path))) return { noProgram: true }
+
     const result = await shell.openPath(path)
     if (result) return { error: result }
   })

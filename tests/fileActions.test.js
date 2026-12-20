@@ -110,6 +110,81 @@ describe("openFile", () => {
     await openFile("/a.txt")
     expect(showToast).toHaveBeenCalledWith("Couldn't open file", "Failed to open", "error")
   })
+
+  it("only passes the path on the first call", async () => {
+    await openFile("/a.txt")
+    expect(api.openFile.mock.calls).toEqual([["/a.txt"]])
+  })
+
+  describe("when main asks for confirmation", () => {
+    const needsConfirm = {
+      needsConfirm: true,
+      token: "t1",
+      name: "photo<U+202E>gpj.exe",
+      path: "/dl/photo<U+202E>gpj.exe"
+    }
+
+    beforeEach(() => {
+      vi.mocked(confirm).mockClear()
+      api.openFile.mockResolvedValueOnce(needsConfirm)
+    })
+
+    it("asks with the custom modal, using the visible name and path from main", async () => {
+      await openFile("/dl/photo\u202Egpj.exe")
+      expect(confirm).toHaveBeenCalledWith(
+        expect.stringContaining("/dl/photo<U+202E>gpj.exe"),
+        expect.objectContaining({
+          title: 'Run "photo<U+202E>gpj.exe"?',
+          confirmText: "Run",
+          cancelText: "Cancel"
+        })
+      )
+    })
+
+    it("opens again with the token when the user picks Run", async () => {
+      vi.mocked(confirm).mockResolvedValueOnce(true)
+      await openFile("/dl/photo\u202Egpj.exe")
+      expect(api.openFile.mock.calls).toEqual([
+        ["/dl/photo\u202Egpj.exe"],
+        ["/dl/photo\u202Egpj.exe", "t1"]
+      ])
+      expect(showToast).not.toHaveBeenCalled()
+    })
+
+    it("tells the user and stops when main rejects the token", async () => {
+      vi.mocked(confirm).mockResolvedValueOnce(true)
+      api.openFile.mockResolvedValueOnce({ ...needsConfirm, token: "t2" })
+      await openFile("/dl/run.sh")
+      expect(api.openFile).toHaveBeenCalledTimes(2)
+      expect(confirm).toHaveBeenCalledOnce()
+      expect(showToast).toHaveBeenCalledWith("File changed", expect.any(String))
+    })
+
+    it("does not open again and shows nothing when the user cancels", async () => {
+      vi.mocked(confirm).mockResolvedValueOnce(false)
+      await openFile("/dl/photo\u202Egpj.exe")
+      expect(api.openFile).toHaveBeenCalledOnce()
+      expect(showToast).not.toHaveBeenCalled()
+    })
+
+    it("reports a missing default program after confirming", async () => {
+      vi.mocked(confirm).mockResolvedValueOnce(true)
+      api.openFile.mockResolvedValueOnce({ noProgram: true })
+      await openFile("/dl/run.sh")
+      expect(showToast).toHaveBeenCalledWith(
+        "No default app",
+        "No program is set to open this file type",
+        "warning"
+      )
+    })
+
+    it("reports an openPath error after confirming", async () => {
+      vi.mocked(confirm).mockResolvedValueOnce(true)
+      api.openFile.mockResolvedValueOnce({ error: "Failed to open" })
+      await openFile("/dl/run.sh")
+      expect(showToast).toHaveBeenCalledWith("Couldn't open file", "Failed to open", "error")
+    })
+  })
 })
 
 describe("moveFiles", () => {
