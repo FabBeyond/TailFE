@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import Settings from "../src/renderer/src/components/Settings.jsx"
 import { SettingsProvider, useSettings } from "../src/renderer/src/hooks/useSettings.jsx"
 import { UIProvider } from "../src/renderer/src/hooks/useUI.jsx"
+import { OpenOverlay, SETTINGS_OVERLAY } from "./helpers.js"
 
 function StoredExclusions() {
   const { typeExclusions } = useSettings()
@@ -14,6 +15,7 @@ function setup(typeExclusions) {
   const { container } = render(
     <SettingsProvider initialSettings={initialSettings}>
       <UIProvider>
+        <OpenOverlay overlay={SETTINGS_OVERLAY} />
         <Settings />
         <StoredExclusions />
       </UIProvider>

@@ -1,3 +1,5 @@
+import { useEffect } from "react"
+import { useUI } from "../src/renderer/src/hooks/useUI.jsx"
 import { vi } from "vitest"
 
 // Stand-in for the preload bridge. paths.js reads platform on import,
@@ -56,3 +58,11 @@ export function stubOffsetParent() {
   })
   return () => Object.defineProperty(HTMLElement.prototype, "offsetParent", original)
 }
+
+export function OpenOverlay({ overlay }) {
+  const { setOverlay } = useUI()
+  useEffect(() => setOverlay(overlay), [setOverlay, overlay])
+  return null
+}
+
+export const SETTINGS_OVERLAY = { type: "settings" }

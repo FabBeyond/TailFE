@@ -5,13 +5,10 @@ const UIContext = createContext(null)
 export function UIProvider({ children }) {
   const [menu, setMenu] = useState(null)
   const [renaming, setRenaming] = useState(false)
-  const [propertiesShown, setPropertiesShown] = useState(false)
   const [pathWriting, setPathWriting] = useState(false)
   const [curMode, setCurMode] = useState("normal")
   const [kbdSearchLet, setKdbSearchLet] = useState("")
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [searchResultsOpen, setSearchResultsOpen] = useState(false)
-  const [keybindingsShown, setKeybindingsShown] = useState(false)
+  const [overlay, setOverlay] = useState(null)
 
   const value = useMemo(
     () => ({
@@ -19,32 +16,16 @@ export function UIProvider({ children }) {
       setMenu,
       renaming,
       setRenaming,
-      propertiesShown,
-      setPropertiesShown,
       pathWriting,
       setPathWriting,
       curMode,
       setCurMode,
       kbdSearchLet,
       setKdbSearchLet,
-      settingsOpen,
-      setSettingsOpen,
-      searchResultsOpen,
-      setSearchResultsOpen,
-      keybindingsShown,
-      setKeybindingsShown
+      overlay,
+      setOverlay
     }),
-    [
-      menu,
-      renaming,
-      propertiesShown,
-      pathWriting,
-      curMode,
-      kbdSearchLet,
-      settingsOpen,
-      searchResultsOpen,
-      keybindingsShown
-    ]
+    [menu, renaming, pathWriting, curMode, kbdSearchLet, overlay]
   )
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>

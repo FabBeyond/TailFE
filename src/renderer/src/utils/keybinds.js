@@ -76,7 +76,12 @@ const NORMAL_KEYS = {
 
     states.setCurMode("normal")
   },
-  gp: (states) => states.setPropertiesShown(true),
+  gp: (states) => {
+    const path = states.getTargets()[0]
+    if (!path) return
+
+    states.setOverlay({ type: "properties", path: path })
+  },
   gc: (states) => {
     const { getTargets, getSelectedEntry, activeTab, setMenu } = states
     const targets = getTargets()
@@ -94,9 +99,7 @@ const NORMAL_KEYS = {
       isDirectory: entry.isDirectory
     })
   },
-  gs: (states) => {
-    states.setSettingsOpen(true)
-  },
+  gs: (states) => states.setOverlay({ type: "settings" }),
   y: (states) => {
     const target = states.getTargets()
     if (target.length === 0) return
@@ -109,7 +112,7 @@ const NORMAL_KEYS = {
 
     moveFiles(states.clipboard.current, states.getPath(states.activeTab), true, states.refresh)
   },
-  "?": (states) => states.setKeybindingsShown(true)
+  "?": (states) => states.setOverlay({ type: "keybinds" })
 
   // agt: (states) => {
   //   const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states
@@ -207,30 +210,30 @@ function runSequence(e, states, keymap) {
     }
   }
 }
-
-function handleOverlay(
-  e,
-  { menu, setMenu, propertiesShown, setPropertiesShown, settingsOpen, setSettingsOpen }
-) {
-  const overlay = getConfirmation()
+const OVERLAY_EL = {
+  properties: ".properties-container",
+  settings: ".settings",
+  searchresults: ".search-results",
+  keybinds: ".keybinds-list"
+}
+function handleOverlay(e, { overlay, setOverlay, setMenu, menu }) {
+  const top = getConfirmation()
     ? { close: answerConfirmation, el: ".confirmation" }
     : menu
       ? { close: () => setMenu(null), el: ".context-menu" }
-      : propertiesShown
-        ? { close: () => setPropertiesShown(false), el: ".properties-container" }
-        : settingsOpen
-          ? { close: () => setSettingsOpen(false), el: ".settings" }
-          : null
+      : overlay
+        ? { close: () => setOverlay(null), el: OVERLAY_EL[overlay.type] }
+        : null
 
-  if (!overlay) return false
+  if (!top) return
 
   const FOCUS_KEYS = { h: -1, k: -1, l: 1, j: 1 }
   if (e.key === "Escape") {
     e.preventDefault()
-    overlay.close(false)
+    top.close(false)
   } else if (e.key in FOCUS_KEYS) {
     e.preventDefault()
-    moveFocusWithin(document.querySelector(overlay.el), FOCUS_KEYS[e.key])
+    moveFocusWithin(document.querySelector(top.el), FOCUS_KEYS[e.key])
   }
 
   return true

@@ -81,7 +81,7 @@ function Search() {
 
 function TopBar() {
   const { activeTab, moveInHistory, getPath, canMoveHistory, navigate } = useTabs()
-  const { pathWriting, setPathWriting, setSettingsOpen } = useUI()
+  const { pathWriting, setPathWriting, setOverlay } = useUI()
   const splitPaths = pathParts(getPath(activeTab))
   const historyMove = canMoveHistory(activeTab)
   const { searchWidth, updateSetting } = useSettings()
@@ -136,7 +136,7 @@ function TopBar() {
         }}
       />
       <Search />
-      <SettingsIcon onClick={() => setSettingsOpen(true)} />
+      <SettingsIcon onClick={() => setOverlay({ type: "settings" })} />
     </div>
   )
 }

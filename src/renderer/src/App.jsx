@@ -31,7 +31,7 @@ function App() {
   const ui = useUI()
   const search = useSearch()
   const { activeTab, setActiveTab, setSelectedFiles, tabs } = usedTabs
-  const { setMenu, settingsOpen } = ui
+  const { setMenu } = ui
 
   // merged view of all contexts for window listeners and drag handlers
   const statesRef = useRef({ ...settings, ...usedTabs, ...ui, ...search })
@@ -156,7 +156,7 @@ function App() {
         style={{ position: "fixed", display: "none" }}
       ></div>
       <Confirmation />
-      {settingsOpen && <Settings />}
+      <Settings />
       <SearchResults />
       <KeybindingsOverview />
     </div>

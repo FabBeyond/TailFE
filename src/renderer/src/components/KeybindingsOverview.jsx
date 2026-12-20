@@ -1,4 +1,4 @@
-import { Fragment } from "react/jsx-runtime"
+import { Fragment } from "react"
 import { useUI } from "../hooks/useUI"
 import { XIcon } from "lucide-react"
 
@@ -148,20 +148,12 @@ const KEYBINDS = [
 ]
 
 function KeybindingsOverview() {
-  const { keybindingsShown, setKeybindingsShown } = useUI()
+  const { overlay, setOverlay } = useUI()
 
-  if (!keybindingsShown) return null
+  if (overlay?.type !== "keybinds") return null
 
   return (
-    <div
-      className="properties-blocker"
-
-      onClick={() => setKeybindingsShown(false)}
-      style={{
-        display: keybindingsShown ? "block" : "none",
-        pointerEvents: keybindingsShown ? "auto" : "none"
-      }}
-    >
+    <div className="properties-blocker" onClick={() => setOverlay(null)}>
       <div
         className="modal properties-container"
         onClick={(e) => e.stopPropagation()}
@@ -169,12 +161,12 @@ function KeybindingsOverview() {
       >
         <div className="modal-titlebar">
           <p>Keybinding List</p>
-          <XIcon onClick={() => setKeybindingsShown(false)} className="close-button" />
+          <XIcon onClick={() => setOverlay(null)} className="close-button" />
         </div>
         <div className="keybinds-list">
           {KEYBINDS.map((category) => (
             <Fragment key={category.title}>
-              <p>{category.title}</p>
+              <p className="keybindings-category">{category.title}</p>
               {category.bindings.map((kb) => (
                 <div className="binding" key={kb.key}>
                   <p>{kb.key}</p>

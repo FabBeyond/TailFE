@@ -8,7 +8,7 @@ export function SearchProvider({ children }) {
   const [done, setDone] = useState(true)
   const idRef = useRef(0)
   const [term, setTerm] = useState("")
-  const { setSearchResultsOpen } = useUI()
+  const { setOverlay } = useUI()
 
   useEffect(
     () =>
@@ -26,10 +26,10 @@ export function SearchProvider({ children }) {
       setTerm(term)
       setResults([])
       setDone(false)
-      setSearchResultsOpen(true)
+      setOverlay({ type: "searchresults" })
       window.api.search(idRef.current, dir, term)
     },
-    [setDone, setSearchResultsOpen]
+    [setDone, setOverlay]
   )
 
   const value = useMemo(() => ({ results, done, term, search }), [results, done, term, search])

@@ -376,7 +376,7 @@ describe("re-rendering rows", () => {
   it("opening an unrelated UI panel does not re-render rows", () => {
     setup(entries)
     const before = renders()
-    act(() => spy.ui.setPropertiesShown(true))
+    act(() => spy.ui.setOverlay({ type: "settings" }))
     expect(renders()).toBe(before)
   })
 })

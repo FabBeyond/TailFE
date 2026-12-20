@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import TopBar from "../src/renderer/src/components/TopBar.jsx"
 
-let ui, tabs
+let ui, tabs, settings, search
 vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({ useUI: () => ui }))
 vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))
+vi.mock("../src/renderer/src/hooks/useSettings.jsx", () => ({ useSettings: () => settings }))
+vi.mock("../src/renderer/src/hooks/useSearch.jsx", () => ({ useSearch: () => search }))
 
 function setup(path = "/home/user", { history = {}, ...uiOverrides } = {}) {
   ui = {
     pathWriting: false,
     setPathWriting: vi.fn(),
-    setSettingsOpen: vi.fn(),
+    setOverlay: vi.fn(),
     ...uiOverrides
   }
   tabs = {
@@ -20,6 +22,8 @@ function setup(path = "/home/user", { history = {}, ...uiOverrides } = {}) {
     moveInHistory: vi.fn(),
     canMoveHistory: () => ({ backwards: false, forwards: false, ...history })
   }
+  settings = { searchWidth: 200, updateSetting: vi.fn() }
+  search = { search: vi.fn() }
   return render(<TopBar />)
 }
 
@@ -59,7 +63,7 @@ describe("breadcrumbs", () => {
 })
 
 describe("address input", () => {
-  const input = () => screen.getByRole("textbox")
+  const input = () => document.querySelector("input.address-bar")
 
   it("starts with the current path", () => {
     setup("/home/user", { pathWriting: true })
@@ -136,6 +140,52 @@ describe("other controls", () => {
   it("the settings icon opens settings", () => {
     const { container } = setup()
     fireEvent.click(icon(container, "settings"))
-    expect(ui.setSettingsOpen).toHaveBeenCalledWith(true)
+    expect(ui.setOverlay).toHaveBeenCalledWith({ type: "settings" })
+  })
+})
+
+describe("search box", () => {
+  const box = () => screen.getByPlaceholderText("Search...")
+
+  function type(value) {
+    const input = box()
+    input.focus()
+    fireEvent.change(input, { target: { value } })
+    return input
+  }
+
+  it("Enter searches the current folder for the typed term and blurs", () => {
+    setup("/home/user")
+    const input = type("report")
+    fireEvent.keyUp(input, { key: "Enter" })
+    expect(search.search).toHaveBeenCalledWith("/home/user", "report")
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  it("Enter with an empty box does not search", () => {
+    setup()
+    const input = type("")
+    fireEvent.keyUp(input, { key: "Enter" })
+    expect(search.search).not.toHaveBeenCalled()
+  })
+
+  it("Escape blurs without searching", () => {
+    setup()
+    const input = type("report")
+    fireEvent.keyUp(input, { key: "Escape" })
+    expect(search.search).not.toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  it("typing alone does not search", () => {
+    setup()
+    const input = type("rep")
+    fireEvent.keyUp(input, { key: "p" })
+    expect(search.search).not.toHaveBeenCalled()
+  })
+
+  it("uses the stored width", () => {
+    setup()
+    expect(box().style.width).toBe("200px")
   })
 })

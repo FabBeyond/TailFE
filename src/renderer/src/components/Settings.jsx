@@ -112,24 +112,19 @@ export const controls = {
 }
 
 function Settings() {
-  const { setSettingsOpen, settingsOpen } = useUI()
+  const { overlay, setOverlay } = useUI()
   const [activeId, setActiveId] = useState(settingsSchema[0].id)
   const active = settingsSchema.find((c) => c.id === activeId)
 
+  if (overlay?.type !== "settings") return null
+
   return (
-    <div
-      className="properties-blocker"
-      onClick={() => setSettingsOpen(false)}
-      style={{
-        display: settingsOpen ? "block" : "none",
-        pointerEvents: settingsOpen ? "auto" : "none"
-      }}
-    >
+    <div className="properties-blocker" onClick={() => setOverlay(null)}>
       <div>
         <div className="modal settings" onClick={(e) => e.stopPropagation()}>
           <div className="modal-titlebar">
             <p>Settings</p>
-            <XIcon onClick={() => setSettingsOpen(false)} className="close-button" />
+            <XIcon onClick={() => setOverlay(null)} className="close-button" />
           </div>
           <div className="settings-main-panel">
             <div className="categories">

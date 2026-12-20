@@ -151,13 +151,26 @@ describe("useSettings saving", () => {
 describe("useUI setters", () => {
   it.each([
     ["setRenaming", "renaming", true],
-    ["setPropertiesShown", "propertiesShown", true],
     ["setPathWriting", "pathWriting", true],
     ["setKdbSearchLet", "kbdSearchLet", "ab"],
-    ["setSettingsOpen", "settingsOpen", true]
+    ["setMenu", "menu", { x: 1, y: 2, type: "background", target: null }],
+    ["setOverlay", "overlay", { type: "properties", path: "/home/a.txt" }]
   ])("%s updates %s", (setter, key, value) => {
     const { result } = renderHook(useUI, { wrapper: UIProvider })
     act(() => result.current[setter](value))
-    expect(result.current[key]).toBe(value)
+    expect(result.current[key]).toEqual(value)
+  })
+
+  it("starts with no menu and no overlay", () => {
+    const { result } = renderHook(useUI, { wrapper: UIProvider })
+    expect(result.current.menu).toBeNull()
+    expect(result.current.overlay).toBeNull()
+  })
+
+  it("opening an overlay replaces the one that was open", () => {
+    const { result } = renderHook(useUI, { wrapper: UIProvider })
+    act(() => result.current.setOverlay({ type: "settings" }))
+    act(() => result.current.setOverlay({ type: "keybinds" }))
+    expect(result.current.overlay).toEqual({ type: "keybinds" })
   })
 })

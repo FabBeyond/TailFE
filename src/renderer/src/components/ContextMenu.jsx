@@ -24,7 +24,7 @@ import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
 import { confirm } from "../utils/confirmation.js"
 
 function ContextMenu() {
-  const { menu, setMenu, setRenaming, setPropertiesShown } = useUI()
+  const { menu, setMenu, setRenaming, setOverlay } = useUI()
   const {
     activeTab,
     setSelectedFiles,
@@ -208,7 +208,7 @@ function ContextMenu() {
         name: "Properties",
         icon: InfoIcon,
         show: isEntry,
-        action: () => setPropertiesShown(true)
+        action: () => setOverlay({ type: "properties", path: menu.target })
       }
     ],
     [

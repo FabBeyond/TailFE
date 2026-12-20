@@ -39,7 +39,7 @@ function setup(
   tabOverrides = {},
   { folders = {}, categorizeDays = false, places = [] } = {}
 ) {
-  ui = { menu, setMenu: vi.fn(), setRenaming: vi.fn(), setPropertiesShown: vi.fn() }
+  ui = { menu, setMenu: vi.fn(), setRenaming: vi.fn(), setOverlay: vi.fn() }
   globalSettings = {
     showDeleteConfirmation: true,
     categorizeDays,
@@ -219,10 +219,12 @@ describe("actions", () => {
     expect(ui.setRenaming).not.toHaveBeenCalled()
   })
 
-  it("Properties opens the properties panel", async () => {
-    setup(fileMenu("/home/user/a.txt"))
+  it("Properties opens the properties panel for the right-clicked entry", async () => {
+    setup(fileMenu("/home/user/b.txt"), { selectedFiles: ["/home/user/a.txt", "/home/user/b.txt"] })
     click("Properties")
-    await waitFor(() => expect(ui.setPropertiesShown).toHaveBeenCalledWith(true))
+    await waitFor(() =>
+      expect(ui.setOverlay).toHaveBeenCalledWith({ type: "properties", path: "/home/user/b.txt" })
+    )
   })
 
   it("Delete deletes the whole selection", async () => {

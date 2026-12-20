@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { dir, file, mockApi } from "./helpers.js"
+import { dir, file, mockApi, stubOffsetParent } from "./helpers.js"
 import { handleKeybinds } from "../src/renderer/src/utils/keybinds.js"
-import { answerConfirmation, getConfirmation } from "../src/renderer/src/utils/confirmation.js"
+import {
+  answerConfirmation,
+  confirm,
+  getConfirmation
+} from "../src/renderer/src/utils/confirmation.js"
 
 let api
 beforeEach(() => {
@@ -208,6 +212,30 @@ describe("normal mode keys", () => {
     const [event] = keys(["Shift"], { moveCursor: vi.fn() })
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ["the first selected entry", { selectedFiles: ["/home/a.txt", "/home/b.txt"] }, "/home/a.txt"],
+    ["the entry under the cursor", { cursor: "/home/c.txt" }, "/home/c.txt"]
+  ])("gp opens properties for %s", (_, target, path) => {
+    const setOverlay = vi.fn()
+    keys(["g", "p"], { setOverlay, ...target })
+    expect(setOverlay).toHaveBeenCalledWith({ type: "properties", path })
+  })
+
+  it("gp with nothing selected does not open properties", () => {
+    const setOverlay = vi.fn()
+    keys(["g", "p"], { setOverlay })
+    expect(setOverlay).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [["g", "s"], "settings"],
+    [["?"], "keybinds"]
+  ])("%j opens the %s overlay", (list, type) => {
+    const setOverlay = vi.fn()
+    keys(list, { setOverlay })
+    expect(setOverlay).toHaveBeenCalledWith({ type })
+  })
 })
 
 describe("tab keys", () => {
@@ -331,7 +359,11 @@ describe("cursor targets", () => {
   })
 
   it("Enter opens the file under the cursor when nothing is selected", async () => {
-    keys(["Enter"], { navigate: vi.fn(), cursor: "/home/a.txt", getSelectedEntry: () => file("a.txt") })
+    keys(["Enter"], {
+      navigate: vi.fn(),
+      cursor: "/home/a.txt",
+      getSelectedEntry: () => file("a.txt")
+    })
     await vi.waitFor(() => expect(api.openFile).toHaveBeenCalledWith("/home/a.txt"))
   })
 
@@ -500,22 +532,22 @@ describe("visual mode", () => {
   })
 
   it("an allowed normal-mode sequence still works", () => {
-    const states = visual({ setPropertiesShown: vi.fn() })
+    const states = visual({ setOverlay: vi.fn() })
     keys(["g", "p"], states)
-    expect(states.setPropertiesShown).toHaveBeenCalledWith(true)
+    expect(states.setOverlay).toHaveBeenCalledWith({ type: "properties", path: "/home/a.txt" })
   })
 
   it("a single g waits for the second one", () => {
-    const states = visual({ setPropertiesShown: vi.fn() })
+    const states = visual({ setOverlay: vi.fn() })
     const [event] = keys(["g"], states)
-    expect(states.setPropertiesShown).not.toHaveBeenCalled()
+    expect(states.setOverlay).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   it("a lone modifier does not break a sequence", () => {
-    const states = visual({ setPropertiesShown: vi.fn() })
+    const states = visual({ setOverlay: vi.fn() })
     keys(["g", "Shift", "p"], states)
-    expect(states.setPropertiesShown).toHaveBeenCalledWith(true)
+    expect(states.setOverlay).toHaveBeenCalledWith({ type: "properties", path: "/home/a.txt" })
   })
 
   it.each([
@@ -575,16 +607,26 @@ describe("visual mode", () => {
 })
 
 describe("with an overlay open", () => {
+  const MODALS = {
+    properties: '<div class="modal properties-container">%s</div>',
+    settings: '<div class="modal settings">%s</div>',
+    searchresults:
+      '<div class="modal properties-container"><div class="search-results">%s</div></div>',
+    keybinds: '<div class="modal properties-container"><div class="keybinds-list">%s</div></div>'
+  }
   const overlays = [
-    ["context menu", { menu: { x: 0, y: 0 } }, "setMenu", null],
-    ["properties", { propertiesShown: true }, "setPropertiesShown", false],
-    ["settings", { settingsOpen: true }, "setSettingsOpen", false]
+    ["context menu", { menu: { x: 0, y: 0 } }, "setMenu"],
+    ["properties", { overlay: { type: "properties", path: "/home/a.txt" } }, "setOverlay"],
+    ["settings", { overlay: { type: "settings" } }, "setOverlay"],
+    ["search results", { overlay: { type: "searchresults" } }, "setOverlay"],
+    ["keybindings overview", { overlay: { type: "keybinds" } }, "setOverlay"]
   ]
   const withOverlay = (open, overrides = {}) => ({
+    menu: null,
+    overlay: null,
     ...open,
     setMenu: vi.fn(),
-    setPropertiesShown: vi.fn(),
-    setSettingsOpen: vi.fn(),
+    setOverlay: vi.fn(),
     moveCursor: vi.fn(),
     navigate: vi.fn(),
     setCurMode: vi.fn(),
@@ -592,10 +634,24 @@ describe("with an overlay open", () => {
     ...overrides
   })
 
-  it.each(overlays)("Escape closes the %s", (_, open, setter, closedValue) => {
+  let restoreOffsetParent
+  beforeEach(() => (restoreOffsetParent = stubOffsetParent()))
+  afterEach(() => {
+    restoreOffsetParent()
+    document.body.innerHTML = ""
+  })
+
+  function mount(html) {
+    document.body.innerHTML = html.replace("%s", "<button>one</button><button>two</button>")
+    const [first, second] = document.body.querySelectorAll("button")
+    first.focus()
+    return second
+  }
+
+  it.each(overlays)("Escape closes the %s", (_, open, setter) => {
     const states = withOverlay(open)
     keys(["Escape"], states)
-    expect(states[setter]).toHaveBeenCalledWith(closedValue)
+    expect(states[setter]).toHaveBeenCalledWith(null)
   })
 
   it.each(overlays)("j does not move the cursor behind the %s", (_, open) => {
@@ -614,24 +670,93 @@ describe("with an overlay open", () => {
     expect(states.navigate).not.toHaveBeenCalled()
   })
 
+  it.each(Object.entries(MODALS))("j moves focus inside the %s modal", (type, html) => {
+    const second = mount(html)
+    keys(["j"], withOverlay({ overlay: { type } }))
+    expect(document.activeElement).toBe(second)
+  })
+
+  it("j moves focus inside the context menu", () => {
+    const second = mount('<div class="context-menu">%s</div>')
+    keys(["j"], withOverlay({ menu: { x: 0, y: 0 } }))
+    expect(document.activeElement).toBe(second)
+  })
+
   it("typing in insert mode does not reach the search", () => {
-    const states = withOverlay({ settingsOpen: true }, { curMode: "insert", kbdSearchLet: "" })
+    const states = withOverlay(
+      { overlay: { type: "settings" } },
+      { curMode: "insert", kbdSearchLet: "" }
+    )
     keys(["a"], states)
     expect(states.setKdbSearchLet).not.toHaveBeenCalled()
   })
 
-  it("closes only the topmost overlay", () => {
-    const states = withOverlay({ menu: { x: 0, y: 0 }, settingsOpen: true })
+  it("closes only the context menu when it is open above a modal", () => {
+    const states = withOverlay({ menu: { x: 0, y: 0 }, overlay: { type: "settings" } })
     keys(["Escape"], states)
     expect(states.setMenu).toHaveBeenCalledWith(null)
-    expect(states.setSettingsOpen).not.toHaveBeenCalled()
+    expect(states.setOverlay).not.toHaveBeenCalled()
   })
 
   it("a g typed before it opened does not join a g typed after it closed", () => {
     const moveCursor = vi.fn()
     keys(["g"], { moveCursor })
-    keys(["x"], withOverlay({ settingsOpen: true }))
+    keys(["x"], withOverlay({ overlay: { type: "settings" } }))
     keys(["g"], { moveCursor })
     expect(moveCursor).not.toHaveBeenCalled()
+  })
+})
+
+describe("with a confirmation open", () => {
+  const states = (overrides = {}) => ({
+    menu: null,
+    overlay: null,
+    setMenu: vi.fn(),
+    setOverlay: vi.fn(),
+    moveCursor: vi.fn(),
+    ...overrides
+  })
+
+  let restoreOffsetParent
+  beforeEach(() => (restoreOffsetParent = stubOffsetParent()))
+  afterEach(() => {
+    restoreOffsetParent()
+    document.body.innerHTML = ""
+  })
+
+  it("Escape cancels it", async () => {
+    const answer = confirm("Delete?")
+    keys(["Escape"], states())
+    await expect(answer).resolves.toBe(false)
+    expect(getConfirmation()).toBeNull()
+  })
+
+  it("j does not move the cursor behind it", () => {
+    confirm("Delete?")
+    const s = states()
+    keys(["j"], s)
+    expect(s.moveCursor).not.toHaveBeenCalled()
+  })
+
+  it("j moves focus between its buttons with no modal open", () => {
+    confirm("Delete?")
+    document.body.innerHTML =
+      '<div class="modal confirmation"><button>Yes</button><button>Cancel</button></div>'
+    const [yes, cancel] = document.body.querySelectorAll("button")
+    yes.focus()
+    keys(["j"], states())
+    expect(document.activeElement).toBe(cancel)
+  })
+
+  it.each([
+    ["a modal", { overlay: { type: "settings" } }],
+    ["the context menu", { menu: { x: 0, y: 0 } }]
+  ])("Escape cancels only the confirmation, not %s below it", async (_, open) => {
+    const answer = confirm("Delete?")
+    const s = states(open)
+    keys(["Escape"], s)
+    await expect(answer).resolves.toBe(false)
+    expect(s.setOverlay).not.toHaveBeenCalled()
+    expect(s.setMenu).not.toHaveBeenCalled()
   })
 })

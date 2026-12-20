@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import Settings from "../src/renderer/src/components/Settings.jsx"
 import { SettingsProvider, useSettings } from "../src/renderer/src/hooks/useSettings.jsx"
-import { UIProvider } from "../src/renderer/src/hooks/useUI.jsx"
+import { UIProvider, useUI } from "../src/renderer/src/hooks/useUI.jsx"
+import { OpenOverlay, SETTINGS_OVERLAY } from "./helpers.js"
 
 function StoredZoom() {
   const { mainZoom } = useSettings()
@@ -14,6 +15,7 @@ function setup() {
   const { container } = render(
     <SettingsProvider>
       <UIProvider>
+        <OpenOverlay overlay={SETTINGS_OVERLAY} />
         <Settings />
         <StoredZoom />
       </UIProvider>
@@ -32,6 +34,7 @@ describe("section headings", () => {
     const { container } = render(
       <SettingsProvider>
         <UIProvider>
+          <OpenOverlay overlay={SETTINGS_OVERLAY} />
           <Settings />
         </UIProvider>
       </SettingsProvider>
@@ -79,5 +82,38 @@ describe("NumberControl", () => {
     fireEvent.blur(input)
     expect(stored()).toBe("1")
     expect(input.value).toBe("1")
+  })
+})
+
+describe("visibility", () => {
+  function UIState() {
+    const { overlay } = useUI()
+    return <output data-testid="overlay">{JSON.stringify(overlay)}</output>
+  }
+
+  it("renders nothing until settings are opened", () => {
+    const { container } = render(
+      <SettingsProvider>
+        <UIProvider>
+          <Settings />
+        </UIProvider>
+      </SettingsProvider>
+    )
+    expect(container.querySelector(".settings")).toBeNull()
+  })
+
+  it("the close button closes it", () => {
+    const { container } = render(
+      <SettingsProvider>
+        <UIProvider>
+          <OpenOverlay overlay={SETTINGS_OVERLAY} />
+          <Settings />
+          <UIState />
+        </UIProvider>
+      </SettingsProvider>
+    )
+    fireEvent.click(container.querySelector(".settings .close-button"))
+    expect(screen.getByTestId("overlay").textContent).toBe("null")
+    expect(container.querySelector(".settings")).toBeNull()
   })
 })

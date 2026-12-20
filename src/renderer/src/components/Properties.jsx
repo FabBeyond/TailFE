@@ -91,26 +91,20 @@ function Property({ item, file, path }) {
 }
 
 function Properties() {
-  const { propertiesShown, setPropertiesShown } = useUI()
-  const { activeTab, getTargets, getSelectedEntry } = useTabs()
+  const { overlay, setOverlay } = useUI()
+  const { activeTab, getSelectedEntry } = useTabs()
 
-  const target = getTargets()[0]
-  const file = getSelectedEntry(activeTab, target)
-
-  if (!propertiesShown || !file) return null
+  if (overlay?.type !== "properties") return null
+  const file = getSelectedEntry(activeTab, overlay.path)
+  if (!file) {
+    setOverlay(null)
+    return null
+  }
 
   return (
-    <div
-      className="properties-blocker"
-
-      onClick={() => setPropertiesShown(false)}
-      style={{
-        display: propertiesShown ? "block" : "none",
-        pointerEvents: propertiesShown ? "auto" : "none"
-      }}
-    >
+    <div className="properties-blocker" onClick={() => setOverlay(null)} role="dialog">
       <div className="modal properties-container" onClick={(e) => e.stopPropagation()}>
-        <XIcon onClick={() => setPropertiesShown(false)} className="close-button" />
+        <XIcon onClick={() => setOverlay(null)} className="close-button" />
         <div className="top-part">
           <div className="properties-icon">{file.isDirectory ? <FolderIcon /> : <FileIcon />}</div>
           <div className="properties-top-infos">
@@ -120,7 +114,7 @@ function Properties() {
         </div>
         <div className="properties-infos">
           {PROPERTIES.map((item) => (
-            <Property key={item.Name} item={item} file={file} path={target} />
+            <Property key={item.Name} item={item} file={file} path={overlay.path} />
           ))}
         </div>
       </div>

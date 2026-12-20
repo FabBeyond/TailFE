@@ -11,20 +11,12 @@ function SearchResults() {
   const { results, done, term } = useSearch()
   const { darkenDotFiles } = useSettings()
   const { navigate, activeTab } = useTabs()
-  const { searchResultsOpen, setSearchResultsOpen } = useUI()
+  const { overlay, setOverlay } = useUI()
 
-  if (!results.length || !searchResultsOpen) return null
+  if (!results.length || overlay?.type !== "searchresults") return null
 
   return (
-    <div
-      className="properties-blocker"
-
-      onClick={() => setSearchResultsOpen(false)}
-      style={{
-        display: searchResultsOpen ? "block" : "none",
-        pointerEvents: searchResultsOpen ? "auto" : "none"
-      }}
-    >
+    <div className="properties-blocker" onClick={() => setOverlay(null)}>
       <div
         className="modal properties-container"
         onClick={(e) => e.stopPropagation()}
@@ -32,7 +24,7 @@ function SearchResults() {
       >
         <div className="modal-titlebar">
           <p>Search Results</p>
-          <XIcon onClick={() => setSearchResultsOpen(false)} className="close-button" />
+          <XIcon onClick={() => setOverlay(null)} className="close-button" />
         </div>
         <div className="search-results">
           {results.map((r) => (
