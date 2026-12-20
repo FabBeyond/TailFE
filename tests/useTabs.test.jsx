@@ -216,8 +216,7 @@ describe("cursor and visual selection", () => {
     act(() => result.current.resetVisual())
     return result
   }
-  const move = (result, ...deltas) =>
-    deltas.forEach((d) => act(() => result.current.moveCursor(d)))
+  const move = (result, ...deltas) => deltas.forEach((d) => act(() => result.current.moveCursor(d)))
   const expand = (result, ...deltas) =>
     deltas.forEach((d) => act(() => result.current.expandSelection(d)))
 
