@@ -196,3 +196,46 @@
 .exclusion-control > div {
   display: flex;
 }
+.dropdown-control select,
+.dropdown-control select::picker(select) {
+  appearance: base-select;
+}
+.dropdown-control select {
+  background-color: var(--address-bar);
+  color: var(--text-color);
+  border: var(--border-width) solid var(--border-input);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.dropdown-control select:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.dropdown-control select::picker-icon {
+  color: var(--text-muted);
+  transition: rotate 0.15s;
+}
+.dropdown-control select:open::picker-icon {
+  rotate: 180deg;
+}
+.dropdown-control select::picker(select) {
+  background-color: var(--address-bar);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 6px;
+  margin-top: 4px;
+}
+.dropdown-control select option {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+}
+.dropdown-control select option:hover,
+.dropdown-control select option:focus-visible {
+  background-color: var(--menu-item-hover);
+}
+.dropdown-control option:checked {
+  color: var(--accent);
+}
+.dropdown-control select option::checkmark {
+  display: none;
+}

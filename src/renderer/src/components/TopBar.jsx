@@ -84,7 +84,7 @@ function TopBar() {
   const { pathWriting, setPathWriting, setOverlay } = useUI()
   const splitPaths = pathParts(getPath(activeTab))
   const historyMove = canMoveHistory(activeTab)
-  const { searchWidth, updateSetting } = useSettings()
+  const { searchWidth, updateSetting, longPathStyle } = useSettings()
 
   return (
     <div className="top-bar">
@@ -108,6 +108,7 @@ function TopBar() {
           onClick={() => {
             setPathWriting(true)
           }}
+          style={longPathStyle === "scroll" ? { overflowX: "auto" } : {}}
         >
           {splitPaths.length == 0 && <SlashSeparator />}
           {splitPaths.map((item) => (

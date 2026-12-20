@@ -36,7 +36,6 @@
   align-items: center;
   background-color: var(--menus);
   color: var(--text-color);
-  overflow-x: auto;
   overflow-y: hidden;
 }
 .address-bar-part {

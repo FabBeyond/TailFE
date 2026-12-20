@@ -24,7 +24,8 @@ const DEFAULT_SETTINGS = {
     { name: "Downloads", icon: "download", folder: "downloads" },
     { name: "Pictures", icon: "image", folder: "pictures" }
   ],
-  typeExclusions: [""]
+  typeExclusions: [""],
+  longPathStyle: "scroll"
 }
 
 function mergeSettings(saved = {}) {

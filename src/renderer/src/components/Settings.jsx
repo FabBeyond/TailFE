@@ -78,6 +78,17 @@ const settingsSchema = [
         desc: "Sort folders before files",
         type: "toggle"
       },
+      { type: "label", label: "TOPBAR" },
+      {
+        key: "longPathStyle",
+        label: "Long Path Style",
+        desc: "How long paths overflow in the address bar",
+        type: "dropdown",
+        options: [
+          { id: "scroll", label: "Scroll" },
+          { id: "ellipse", label: "Ellipse" }
+        ]
+      },
       { type: "label", label: "SIDEBAR" },
       // add sidebar stuff to toggle n shi
       {
@@ -108,7 +119,8 @@ export const controls = {
   number: NumberControl,
   path: PathControl,
   slider: Slider,
-  exclusion: ExclusionControl
+  exclusion: ExclusionControl,
+  dropdown: DropdownControl
 }
 
 function Settings() {
@@ -175,6 +187,29 @@ function SettingsRow({ setting }) {
           className={isDefault ? "disabled" : ""}
         />
       </div>
+    </div>
+  )
+}
+
+function DropdownControl({ setting }) {
+  const { updateSetting, ...settings } = useSettings()
+  const [option, setOption] = useState(settings[setting.id])
+
+  return (
+    <div className="dropdown-control">
+      <select
+        value={option}
+        onChange={(e) => {
+          updateSetting(setting.id, e.target.value)
+          setOption(e.target.value)
+        }}
+      >
+        {setting.options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
