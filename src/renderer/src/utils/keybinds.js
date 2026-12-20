@@ -109,8 +109,7 @@ const NORMAL_KEYS = {
 
     moveFiles(states.clipboard.current, states.getPath(states.activeTab), true, states.refresh)
   },
-  "/": async (states) =>
-    console.log(await states.search(states.getPath(states.activeTab), "ambershadow"))
+  "?": (states) => states.setKeybindingsShown(true)
 
   // agt: (states) => {
   //   const { getSelectedEntry, activeTab, selectedFiles, addTab, getPath } = states

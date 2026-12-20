@@ -11,6 +11,7 @@ export function UIProvider({ children }) {
   const [kbdSearchLet, setKdbSearchLet] = useState("")
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchResultsOpen, setSearchResultsOpen] = useState(false)
+  const [keybindingsShown, setKeybindingsShown] = useState(false)
 
   const value = useMemo(
     () => ({
@@ -29,7 +30,9 @@ export function UIProvider({ children }) {
       settingsOpen,
       setSettingsOpen,
       searchResultsOpen,
-      setSearchResultsOpen
+      setSearchResultsOpen,
+      keybindingsShown,
+      setKeybindingsShown
     }),
     [
       menu,
@@ -39,7 +42,8 @@ export function UIProvider({ children }) {
       curMode,
       kbdSearchLet,
       settingsOpen,
-      searchResultsOpen
+      searchResultsOpen,
+      keybindingsShown
     ]
   )
 

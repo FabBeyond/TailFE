@@ -1,0 +1,11 @@
+.keybinds-list {
+  font-size: 20px;
+  color: var(--text-color);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.binding {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+}
