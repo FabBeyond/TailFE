@@ -108,8 +108,6 @@ const NORMAL_KEYS = {
   },
   p: (states) => {
     if (states.clipboard.current.length === 0) return
-    console.log(states.clipboard.current)
-
     moveFiles(states.clipboard.current, states.getPath(states.activeTab), true, states.refresh)
   },
   "?": (states) => states.setOverlay({ type: "keybinds" })

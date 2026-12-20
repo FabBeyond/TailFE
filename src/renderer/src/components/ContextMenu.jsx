@@ -107,7 +107,7 @@ function ContextMenu() {
           } else {
             await openFile(
               menu.target,
-              showExecutionConfirmation && getSelectedEntry(menu.target).needsExecWarning
+              showExecutionConfirmation && getSelectedEntry(activeTab, menu.target).needsExecWarning
             )
           }
         }

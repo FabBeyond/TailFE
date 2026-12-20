@@ -232,7 +232,6 @@ export function registerIpcHandlers() {
   })
   handle("open-file", async (path) => {
     if (!(await hasDefaultProgram(path))) return { noProgram: true }
-    // openPath resolves with an error string instead of throwing
     const result = await shell.openPath(path)
     if (result) return { error: result }
   })
