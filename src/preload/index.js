@@ -37,5 +37,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("themes-changed", listener)
     return () => ipcRenderer.removeListener("themes-changed", listener)
   },
+  listApps: (path) => ipcRenderer.invoke("list-apps", path),
+  openWith: (path, appId) => ipcRenderer.invoke("open-with", path, appId),
   platform: process.platform
 })

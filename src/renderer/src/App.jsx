@@ -24,6 +24,7 @@ import SetupScreen from "./components/SetupScreen.jsx"
 import { useSearch } from "./hooks/useSearch.jsx"
 import SearchResults from "./components/SearchResults.jsx"
 import KeybindingsOverview from "./components/KeybindingsOverview.jsx"
+import OpenWith from "./components/OpenWith.jsx"
 
 function App() {
   const settings = useSettings()
@@ -159,6 +160,7 @@ function App() {
       <Settings />
       <SearchResults />
       <KeybindingsOverview />
+      <OpenWith />
     </div>
   )
 }

@@ -1,0 +1,19 @@
+.openwith-modal {
+  width: fit-content;
+  height: 70vh;
+}
+.openwith-content {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-color);
+  font-size: 30px;
+  padding: 30px 70px;
+  gap: 10px;
+}
+.openwith-content p {
+  padding: 10px;
+  border-radius: var(--radius-md);
+}
+.openwith-content p:hover {
+  background-color: var(--menu-item-hover);
+}

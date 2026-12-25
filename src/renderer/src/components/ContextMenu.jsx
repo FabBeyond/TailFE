@@ -106,7 +106,7 @@ function ContextMenu() {
         name: "Open With",
         icon: SquareArrowOutUpRightIcon,
         show: isEntry,
-        action: () => console.log("open chooser")
+        action: () => setOverlay({ type: "openwith", path: menu.target })
       },
       {
         name: "Open in new Tab",

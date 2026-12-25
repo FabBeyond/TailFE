@@ -1,8 +1,8 @@
-import { execFile } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
 import fs from "node:fs/promises"
 import { promisify } from "node:util"
 import { basename, join, dirname, resolve, sep, extname, isAbsolute } from "node:path"
-import { app, ipcMain, nativeImage, shell } from "electron"
+import { app, ipcMain, nativeImage, shell, dialog } from "electron"
 import { openPromise } from "yauzl"
 import { pipeline } from "node:stream/promises"
 import { createWriteStream, watch } from "node:fs"
@@ -255,6 +255,54 @@ export async function watchThemes(win) {
   })
 }
 
+const APP_DIRS = [
+  join(app.getPath("home"), ".local/share/applications"),
+  join(app.getPath("home"), ".local/share/flatpak/exports/share/applications"),
+  "/var/lib/flatpak/exports/share/applications",
+  "/usr/local/share/applications",
+  "/usr/share/applications"
+]
+
+function parseDesktopEntry(text) {
+  const section = text.split(/^\[/m).find((s) => s.startsWith("Desktop Entry]")) ?? ""
+  const fields = {}
+  for (const line of section.split("\n")) {
+    const match = line.match(/^([A-Za-z]+)=(.*)$/)
+    if (match && !(match[1] in fields)) fields[match[1]] = match[2]
+  }
+
+  return fields
+}
+
+async function findDesktopFile(id) {
+  for (const dir of APP_DIRS) {
+    const file = join(dir, id)
+    const text = await fs.readFile(file, "utf8").catch(() => null)
+    if (text) return { id, file, ...parseDesktopEntry(text) }
+  }
+
+  return null
+}
+
+async function appsForFile(path) {
+  const { stdout } = await execFileAsync("xdg-mime", ["query", "filetype", path])
+  const mime = stdout.trim()
+  const ids = new Set()
+
+  for (const dir of APP_DIRS) {
+    const cache = await fs.readFile(join(dir, "mimeinfo.cache"), "utf8").catch(() => "")
+    const line = cache.split("\n").find((l) => l.startsWith(`${mime}=`))
+    line
+      ?.slice(mime.length + 1)
+      .split(";")
+      .filter(Boolean)
+      .forEach((id) => ids.add(id))
+  }
+  const entries = await Promise.all([...ids].map(findDesktopFile))
+
+  return entries.filter((e) => e && e.NoDisplay !== "true" && e.Hidden !== "true")
+}
+
 export function registerIpcHandlers() {
   handle("read-dir", async (dirPath) => {
     return readDir(dirPath)
@@ -489,4 +537,33 @@ export function registerIpcHandlers() {
     if (!stale()) sender.send("search-results", { id, entries: [], done: true })
   })
   handle("list-themes", async () => ({ themes: await listThemes() }))
+  handle("list-apps", async (path) => {
+    if (process.platform !== "linux") return { apps: [], native: true }
+
+    const apps = await appsForFile(path)
+    return { apps: apps.map(({ id, Name }) => ({ id, name: Name })) }
+  })
+  handle("open-with", async (path, appId) => {
+    if (process.platform === "win32") {
+      spawn("rundll32.exe", ["shell32.dll,OpenAs_RunDLL", path.replaceAll("/", "\\")], {
+        detached: true,
+        stdio: "ignore"
+      }).unref()
+    }
+
+    if (process.platform === "darwin") {
+      const pick = await dialog.showOpenDialog({
+        defaultPath: "/Applications",
+        properties: ["openFile"],
+        filters: [{ name: "Apps", extensions: ["app"] }]
+      })
+      if (pick.canceled) return
+      await execFileAsync("open", ["-a", pick.filePaths[0], path])
+      return
+    }
+
+    const match = (await appsForFile(path)).find((a) => a.id === appId)
+    if (!match) return { error: "EINVAL" }
+    spawn("gio", ["launch", match.file, path], { detached: true, stdio: "ignore" }).unref()
+  })
 }
