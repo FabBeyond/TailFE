@@ -386,6 +386,11 @@ function NumberControl({ setting }) {
           const newValue = Number(e.target.value)
           if (!isNaN(newValue)) setDraft(newValue)
         }}
+        onKeyUp={(e) => {
+          if (e.key === "Enter") {
+            e.target.blur()
+          }
+        }}
         onBlur={(e) => commit(Number(e.target.value))}
       ></input>
       {setting.unit && <p>{setting.unit}</p>}

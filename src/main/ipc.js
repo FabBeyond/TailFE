@@ -295,7 +295,8 @@ export function registerIpcHandlers() {
   })
   handle("rename", async (path, newPath) => {
     if (isDriveRoot(path)) return { error: "EPERM" }
-    if (await exists(newPath)) return { error: "EEXIST" }
+    if (basename(path).toLowerCase() !== basename(newPath) && (await exists(newPath)))
+      return { error: "EEXIST" }
     await fs.rename(path, newPath)
   })
   handle("open-file", async (path, token) => {
