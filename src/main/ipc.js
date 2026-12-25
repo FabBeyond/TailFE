@@ -5,7 +5,7 @@ import { basename, join, dirname, resolve, sep, extname, isAbsolute } from "node
 import { app, ipcMain, nativeImage, shell } from "electron"
 import { openPromise } from "yauzl"
 import { pipeline } from "node:stream/promises"
-import { createWriteStream } from "node:fs"
+import { createWriteStream, watch } from "node:fs"
 import { ZipArchive } from "archiver"
 import icon from "../../resources/icon.png?asset"
 import { randomUUID } from "node:crypto"
@@ -30,6 +30,7 @@ const configPath = (name) => {
   if (!CONFIG_FILES.includes(name)) throw new Error(`Unknown config file: ${name}`)
   return join(app.getPath("userData"), `${name}.json`)
 }
+const themesDir = () => join(app.getPath("userData"), "themes")
 const EXECUTABLE_EXTENSIONS = [
   "exe",
   "com",
@@ -227,6 +228,31 @@ function requestExecConfirmation(path, identity) {
     name: visibleName(basename(path)),
     path: visibleName(path)
   }
+}
+
+async function listThemes() {
+  await fs.mkdir(themesDir(), { recursive: true })
+  const entries = await fs.readdir(themesDir(), { withFileTypes: true })
+  const themes = await Promise.all(
+    entries
+      .filter((e) => e.isFile() && extname(e.name) === ".css")
+      .map(async (e) => {
+        const css = await fs.readFile(join(themesDir(), e.name), "utf-8").catch(() => null)
+        return css === null ? null : { id: basename(e.name, ".css"), css }
+      })
+  )
+  return themes.filter(Boolean)
+}
+
+export async function watchThemes(win) {
+  await fs.mkdir(themesDir(), { recursive: true })
+  let timer
+  watch(themesDir(), () => {
+    clearTimeout(timer)
+    timer = setTimeout(async () => {
+      if (!win.isDestroyed()) win.webContents.send("themes-changed", await listThemes())
+    }, 100)
+  })
 }
 
 export function registerIpcHandlers() {
@@ -461,25 +487,5 @@ export function registerIpcHandlers() {
 
     if (!stale()) sender.send("search-results", { id, entries: [], done: true })
   })
-  handle("load-custom-css", async () => {
-    const cssFiles = await readDir(join(app.getPath("userData"), "themes"))
-    if (!cssFiles || cssFiles.length === 0) return { css: null }
-    const css = []
-    for (let i = 0; i < cssFiles.length; i++) {
-      const element = cssFiles[i]
-
-      try {
-        css.push({
-          name: element.name,
-          css: await fs.readFile(element.path, "utf-8")
-        })
-      } catch (err) {
-        if (err.code === "ENOENT") continue
-      }
-    }
-
-    console.log(css)
-
-    return { css: css }
-  })
+  handle("list-themes", async () => ({ themes: await listThemes() }))
 }

@@ -1,5 +1,4 @@
 export function applyCustomCss(css) {
-  console.log(css)
   let el = document.getElementById("user-css")
   if (!el) {
     el = document.createElement("style")

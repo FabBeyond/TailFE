@@ -3,6 +3,7 @@ import { PlusIcon, MinusIcon, XIcon, RotateCcw, ChevronUpIcon, TrashIcon } from 
 import { useSettings } from "../hooks/useSettings"
 import { useUI } from "../hooks/useUI"
 import { normalizePath } from "../utils/paths.js"
+import { useThemes } from "../hooks/useThemes.jsx"
 
 const settingsSchema = [
   {
@@ -96,6 +97,13 @@ const settingsSchema = [
         label: "Hidden filetypes",
         desc: "Hide files depending on their type",
         type: "exclusion"
+      },
+      { type: "label", label: "THEME" },
+      {
+        key: "theme",
+        label: "Theme",
+        desc: "Choose a custom app theme",
+        type: "theme"
       }
     ]
   },
@@ -120,7 +128,8 @@ export const controls = {
   path: PathControl,
   slider: Slider,
   exclusion: ExclusionControl,
-  dropdown: DropdownControl
+  dropdown: DropdownControl,
+  theme: ThemeControl
 }
 
 function Settings() {
@@ -191,18 +200,20 @@ function SettingsRow({ setting }) {
   )
 }
 
+function ThemeControl({ setting }) {
+  const themes = useThemes()
+  const options = [{ id: "", label: "Default" }, ...themes.map((t) => ({ id: t.id, label: t.id }))]
+
+  return <DropdownControl setting={{ ...setting, options }} />
+}
 function DropdownControl({ setting }) {
   const { updateSetting, ...settings } = useSettings()
-  const [option, setOption] = useState(settings[setting.id])
 
   return (
     <div className="dropdown-control">
       <select
-        value={option}
-        onChange={(e) => {
-          updateSetting(setting.id, e.target.value)
-          setOption(e.target.value)
-        }}
+        value={settings[setting.key] ?? ""}
+        onChange={(e) => updateSetting(setting.key, e.target.value)}
       >
         {setting.options.map((option) => (
           <option key={option.id} value={option.id}>

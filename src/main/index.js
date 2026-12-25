@@ -2,7 +2,7 @@ import { join } from "node:path"
 import { app, BrowserWindow } from "electron"
 import { electronApp, optimizer, is } from "@electron-toolkit/utils"
 import icon from "../../resources/icon.png?asset"
-import { registerIpcHandlers } from "./ipc.js"
+import { registerIpcHandlers, watchThemes } from "./ipc.js"
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -35,6 +35,8 @@ function createWindow() {
   } else {
     mainWindow.loadFile(join(__dirname, "../renderer/index.html"))
   }
+
+  watchThemes(mainWindow)
 }
 
 app.whenReady().then(() => {

@@ -9,31 +9,29 @@ import { TabsProvider } from "./hooks/useTabs"
 import { UIProvider } from "./hooks/useUI"
 import { FolderSettingsProvider } from "./hooks/useFolderSettings"
 import { SearchProvider } from "./hooks/useSearch"
-import { applyCustomCss } from "./utils/customCss"
+import { ThemesProvider } from "./hooks/useThemes"
 
-const [initialSettings, initialFolderSettings, customCss] = await Promise.all([
+const [initialSettings, initialFolderSettings, initialThemes] = await Promise.all([
   window.api.loadSettings(),
   window.api.loadFolderSettings(),
-  window.api.loadCustomCss()
+  window.api.listThemes().then((r) => r.themes ?? [])
 ])
-
-const css = customCss.css.find((file) => file.name === initialSettings.theme + ".css")
-if (css) applyCustomCss(css.css)
-
 document.documentElement.dataset.platform = window.api.platform
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <SettingsProvider initialSettings={initialSettings}>
-      <FolderSettingsProvider initial={initialFolderSettings}>
-        <TabsProvider startupPath={initialSettings.startupPath}>
-          <UIProvider>
-            <SearchProvider>
-              <App />
-            </SearchProvider>
-          </UIProvider>
-        </TabsProvider>
-      </FolderSettingsProvider>
+      <ThemesProvider initialThemes={initialThemes}>
+        <FolderSettingsProvider initial={initialFolderSettings}>
+          <TabsProvider startupPath={initialSettings.startupPath}>
+            <UIProvider>
+              <SearchProvider>
+                <App />
+              </SearchProvider>
+            </UIProvider>
+          </TabsProvider>
+        </FolderSettingsProvider>
+      </ThemesProvider>
     </SettingsProvider>
   </StrictMode>
 )

@@ -31,6 +31,11 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("search-results", listener)
     return () => ipcRenderer.removeListener("search-results", listener)
   },
-  loadCustomCss: () => ipcRenderer.invoke("load-custom-css"),
+  listThemes: () => ipcRenderer.invoke("list-themes"),
+  onThemesChanged: (cb) => {
+    const listener = (_e, themes) => cb(themes)
+    ipcRenderer.on("themes-changed", listener)
+    return () => ipcRenderer.removeListener("themes-changed", listener)
+  },
   platform: process.platform
 })
