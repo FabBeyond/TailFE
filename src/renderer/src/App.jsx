@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import { useSettings } from "./hooks/useSettings"
 import { useTabs } from "./hooks/useTabs"
 import { useUI } from "./hooks/useUI"
-import { getCurrentDirName } from "./utils/paths"
+import { getCurrentDirName, getLastPathElement } from "./utils/paths"
 import TopBar from "./components/TopBar"
 import Tab from "./components/Tab"
 import Properties from "./components/Properties.jsx"
@@ -31,7 +31,7 @@ function App() {
   const usedTabs = useTabs()
   const ui = useUI()
   const search = useSearch()
-  const { activeTab, setActiveTab, setSelectedFiles, tabs } = usedTabs
+  const { activeTab, setActiveTab, setSelectedFiles, tabs, getPath } = usedTabs
   const { setMenu } = ui
 
   // merged view of all contexts for window listeners and drag handlers
@@ -80,6 +80,10 @@ function App() {
     window.addEventListener("contextmenu", listener)
     return () => window.removeEventListener("contextmenu", listener)
   }, [setMenu])
+
+  useEffect(() => {
+    window.api.setWindowTitle(`TailFE - ${getLastPathElement(getPath(activeTab))}`)
+  })
 
   const scale = settings.radiusPercent / 100
 

@@ -4,8 +4,11 @@ import { electronApp, optimizer, is } from "@electron-toolkit/utils"
 import icon from "../../resources/icon.png?asset"
 import { registerIpcHandlers, watchThemes } from "./ipc.js"
 
+let mainWindow = null
+export const getMainWindow = () => mainWindow
+
 function createWindow() {
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
     minHeight: 300,
@@ -40,7 +43,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId("com.tailfe.app")
+  electronApp.setAppUserModelId("fabbeyond.dev")
   registerIpcHandlers()
 
   app.on("browser-window-created", (_, window) => {

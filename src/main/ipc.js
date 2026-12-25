@@ -9,6 +9,7 @@ import { createWriteStream, watch } from "node:fs"
 import { ZipArchive } from "archiver"
 import icon from "../../resources/icon.png?asset"
 import { randomUUID } from "node:crypto"
+import { getMainWindow } from "./index.js"
 
 const FILE_MANAGER_DESKTOP_IDS = [
   "org.gnome.nautilus.desktop",
@@ -566,4 +567,5 @@ export function registerIpcHandlers() {
     if (!match) return { error: "EINVAL" }
     spawn("gio", ["launch", match.file, path], { detached: true, stdio: "ignore" }).unref()
   })
+  handle("set-window-title", (title) => getMainWindow().setTitle(title))
 }
