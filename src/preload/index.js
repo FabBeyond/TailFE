@@ -31,5 +31,6 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("search-results", listener)
     return () => ipcRenderer.removeListener("search-results", listener)
   },
+  loadCustomCss: () => ipcRenderer.invoke("load-custom-css"),
   platform: process.platform
 })

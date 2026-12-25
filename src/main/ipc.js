@@ -461,4 +461,25 @@ export function registerIpcHandlers() {
 
     if (!stale()) sender.send("search-results", { id, entries: [], done: true })
   })
+  handle("load-custom-css", async () => {
+    const cssFiles = await readDir(join(app.getPath("userData"), "themes"))
+    if (!cssFiles || cssFiles.length === 0) return { css: null }
+    const css = []
+    for (let i = 0; i < cssFiles.length; i++) {
+      const element = cssFiles[i]
+
+      try {
+        css.push({
+          name: element.name,
+          css: await fs.readFile(element.path, "utf-8")
+        })
+      } catch (err) {
+        if (err.code === "ENOENT") continue
+      }
+    }
+
+    console.log(css)
+
+    return { css: css }
+  })
 }

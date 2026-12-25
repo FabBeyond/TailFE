@@ -9,11 +9,16 @@ import { TabsProvider } from "./hooks/useTabs"
 import { UIProvider } from "./hooks/useUI"
 import { FolderSettingsProvider } from "./hooks/useFolderSettings"
 import { SearchProvider } from "./hooks/useSearch"
+import { applyCustomCss } from "./utils/customCss"
 
-const [initialSettings, initialFolderSettings] = await Promise.all([
+const [initialSettings, initialFolderSettings, customCss] = await Promise.all([
   window.api.loadSettings(),
-  window.api.loadFolderSettings()
+  window.api.loadFolderSettings(),
+  window.api.loadCustomCss()
 ])
+
+const css = customCss.css.find((file) => file.name === initialSettings.theme + ".css")
+if (css) applyCustomCss(css.css)
 
 document.documentElement.dataset.platform = window.api.platform
 
