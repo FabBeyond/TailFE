@@ -10,6 +10,7 @@ import { ZipArchive } from "archiver"
 import icon from "../../resources/icon.png?asset"
 import { randomUUID } from "node:crypto"
 import { getMainWindow } from "./index.js"
+import { isIndexed, queryIndex } from "./fileIndex.js"
 
 const FILE_MANAGER_DESKTOP_IDS = [
   "org.gnome.nautilus.desktop",
@@ -515,12 +516,20 @@ export function registerIpcHandlers() {
     const sender = e.sender
     activeSearch.set(sender.id, id)
     const stale = () => sender.isDestroyed() || activeSearch.get(sender.id) !== id
+    const needle = term.toLowerCase()
 
     let level = [dir]
     for (let depth = 0; depth < 100 && level.length; depth++) {
       const next = []
       for (const path of level) {
         if (stale()) return
+        if (isIndexed(path)) {
+          const entries = await queryIndex(path, term)
+          if (stale()) return
+          if (entries.length) sender.send("search-results", { id, entries })
+          continue
+        }
+
         let entries
         try {
           entries = await readDir(path)
@@ -528,7 +537,7 @@ export function registerIpcHandlers() {
           continue
         }
 
-        const matches = entries.filter((en) => en.name.includes(term))
+        const matches = entries.filter((en) => en.name.toLowerCase().includes(needle))
         if (matches.length) sender.send("search-results", { id, entries: matches })
         for (const en of entries) if (en.isDirectory) next.push(en.path)
       }

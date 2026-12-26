@@ -12,7 +12,7 @@ import { registerIpcHandlers } from "../src/main/ipc.js"
 const handlers = {}
 const listeners = {}
 vi.mock("electron", () => ({
-  app: { getPath: vi.fn() },
+  app: { getPath: vi.fn(() => "/nonexistent-home") },
   ipcMain: {
     handle: vi.fn((channel, fn) => (handlers[channel] = fn)),
     on: vi.fn((channel, fn) => (listeners[channel] = fn))
@@ -28,6 +28,12 @@ vi.mock("electron", () => ({
   shell: { trashItem: vi.fn(async () => {}), openPath: vi.fn(async () => "") }
 }))
 vi.mock("node:child_process", () => ({ execFile: vi.fn() }))
+vi.mock("../src/main/index.js", () => ({ getMainWindow: vi.fn() }))
+vi.mock("../src/main/fileIndex.js", () => ({
+  isIndexed: vi.fn(() => false),
+  queryIndex: vi.fn(async () => []),
+  refreshIndex: vi.fn()
+}))
 vi.mock("yauzl", async (importOriginal) => {
   const yauzl = await importOriginal()
   return { ...yauzl, openPromise: vi.fn(yauzl.openPromise) }

@@ -3,6 +3,7 @@ import { app, BrowserWindow } from "electron"
 import { electronApp, optimizer, is } from "@electron-toolkit/utils"
 import icon from "../../resources/icon.png?asset"
 import { registerIpcHandlers, watchThemes } from "./ipc.js"
+import { startIndex } from "./fileIndex.js"
 
 let mainWindow = null
 export const getMainWindow = () => mainWindow
@@ -45,6 +46,7 @@ function createWindow() {
 app.whenReady().then(() => {
   electronApp.setAppUserModelId("fabbeyond.dev")
   registerIpcHandlers()
+  startIndex([app.getPath("home")])
 
   app.on("browser-window-created", (_, window) => {
     optimizer.watchWindowShortcuts(window)
