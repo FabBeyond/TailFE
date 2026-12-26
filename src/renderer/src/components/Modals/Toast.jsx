@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { subscribe, getToasts } from "../utils/toast.js"
+import { subscribe, getToasts } from "../../utils/toast.js"
 import { InfoIcon, CircleAlert } from "lucide-react"
 
 function Toast() {

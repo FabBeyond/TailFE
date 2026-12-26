@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { useUI } from "../hooks/useUI"
+import { useUI } from "../../hooks/useUI"
 import { XIcon } from "lucide-react"
 
 const KEYBINDS = [

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useSettings } from "../hooks/useSettings"
+import { useSettings } from "../../hooks/useSettings"
 import { RotateCcw } from "lucide-react"
 import { controls } from "./Settings"
 

@@ -1,11 +1,11 @@
-import { useSearch } from "../hooks/useSearch"
-import { useSettings } from "../hooks/useSettings"
-import { useTabs } from "../hooks/useTabs"
+import { useSearch } from "../../hooks/useSearch"
+import { useSettings } from "../../hooks/useSettings"
+import { useTabs } from "../../hooks/useTabs"
 import { FolderIcon, LinkIcon, XIcon } from "lucide-react"
-import { getFileIcon } from "../utils/fileIcons.js"
+import { getFileIcon } from "../../utils/fileIcons.js"
 import { createElement } from "react"
-import { removeLastPathElement } from "../utils/paths.js"
-import { useUI } from "../hooks/useUI.jsx"
+import { removeLastPathElement } from "../../utils/paths.js"
+import { useUI } from "../../hooks/useUI.jsx"
 
 function SearchResults() {
   const { results, done, term } = useSearch()

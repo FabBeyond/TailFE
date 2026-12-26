@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { subscribe, getConfirmation, answerConfirmation } from "../utils/confirmation"
+import { subscribe, getConfirmation, answerConfirmation } from "../../utils/confirmation"
 
 function Confirmation() {
   const data = useSyncExternalStore(subscribe, getConfirmation)

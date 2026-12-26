@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useTabs } from "../hooks/useTabs"
-import { useUI } from "../hooks/useUI"
-import { createFolder, deleteFile, openFile } from "../utils/fileActions"
-import { getFileExtension } from "../utils/fileUtils.js"
-import { getLastPathElement } from "../utils/paths"
+import { useTabs } from "../../hooks/useTabs"
+import { useUI } from "../../hooks/useUI"
+import { createFolder, deleteFile, openFile } from "../../utils/fileActions"
+import { getFileExtension } from "../../utils/fileUtils.js"
+import { getLastPathElement } from "../../utils/paths"
 import {
   FolderIcon,
   SquareArrowOutUpRightIcon,
@@ -17,11 +17,11 @@ import {
   StarIcon,
   XIcon
 } from "lucide-react"
-import { errorMessage, showToast } from "../utils/toast.js"
-import { concatPath, getCurrentDirName, IS_WIN } from "../utils/paths"
-import { useSettings } from "../hooks/useSettings.jsx"
-import { useFolderSettings } from "../hooks/useFolderSettings.jsx"
-import { confirm } from "../utils/confirmation.js"
+import { errorMessage, showToast } from "../../utils/toast.js"
+import { concatPath, getCurrentDirName, IS_WIN } from "../../utils/paths"
+import { useSettings } from "../../hooks/useSettings.jsx"
+import { useFolderSettings } from "../../hooks/useFolderSettings.jsx"
+import { confirm } from "../../utils/confirmation.js"
 
 function ContextMenu() {
   const { menu, setMenu, setRenaming, setOverlay } = useUI()

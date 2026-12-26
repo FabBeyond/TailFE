@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { PlusIcon, MinusIcon, XIcon, RotateCcw, ChevronUpIcon, TrashIcon } from "lucide-react"
-import { useSettings } from "../hooks/useSettings"
-import { useUI } from "../hooks/useUI"
-import { normalizePath } from "../utils/paths.js"
-import { useThemes } from "../hooks/useThemes.jsx"
+import { useSettings } from "../../hooks/useSettings"
+import { useUI } from "../../hooks/useUI"
+import { normalizePath } from "../../utils/paths.js"
+import { useThemes } from "../../hooks/useThemes.jsx"
 
 const settingsSchema = [
   {

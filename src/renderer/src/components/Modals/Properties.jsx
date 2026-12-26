@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
-import { useTabs } from "../hooks/useTabs"
-import { useUI } from "../hooks/useUI"
+import { useTabs } from "../../hooks/useTabs"
+import { useUI } from "../../hooks/useUI"
 import { FileIcon, FolderIcon, XIcon, CopyIcon, CheckIcon } from "lucide-react"
-import { timeAgo } from "../utils/timeAgo"
-import { bytesToReadable, getPermissionString } from "../utils/fileUtils"
-import { showToast } from "../utils/toast"
+import { timeAgo } from "../../utils/timeAgo"
+import { bytesToReadable, getPermissionString } from "../../utils/fileUtils"
+import { showToast } from "../../utils/toast"
 
 const PROPERTIES = [
   {

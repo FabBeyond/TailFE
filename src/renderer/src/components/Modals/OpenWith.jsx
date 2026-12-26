@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useUI } from "../hooks/useUI"
+import { useUI } from "../../hooks/useUI"
 import { XIcon } from "lucide-react"
 
 function OpenWith() {
