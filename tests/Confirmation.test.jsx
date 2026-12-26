@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { stubOffsetParent } from "./helpers.js"
-import Confirmation from "../src/renderer/src/components/Confirmation.jsx"
+import Confirmation from "../src/renderer/src/components/Modals/Confirmation.jsx"
 import { answerConfirmation, confirm } from "../src/renderer/src/utils/confirmation.js"
 import { handleKeybinds } from "../src/renderer/src/utils/keybinds.js"
 

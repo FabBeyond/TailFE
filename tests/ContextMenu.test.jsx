@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { mockApi } from "./helpers.js"
 import { createFolder, deleteFile, openFile } from "../src/renderer/src/utils/fileActions.js"
 import { showToast } from "../src/renderer/src/utils/toast.js"
-import ContextMenu from "../src/renderer/src/components/ContextMenu.jsx"
+import ContextMenu from "../src/renderer/src/components/Modals/ContextMenu.jsx"
 
 let ui, tabs, folderSettings, globalSettings
 vi.mock("../src/renderer/src/hooks/useUI.jsx", () => ({ useUI: () => ui }))

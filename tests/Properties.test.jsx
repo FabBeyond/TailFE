@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { file, mockApi } from "./helpers.js"
-import Properties from "../src/renderer/src/components/Properties.jsx"
+import Properties from "../src/renderer/src/components/Modals/Properties.jsx"
 
 let tabs, ui
 vi.mock("../src/renderer/src/hooks/useTabs.jsx", () => ({ useTabs: () => tabs }))

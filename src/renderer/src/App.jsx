@@ -5,10 +5,10 @@ import { useUI } from "./hooks/useUI"
 import { getCurrentDirName, getLastPathElement } from "./utils/paths"
 import TopBar from "./components/TopBar"
 import Tab from "./components/Tab"
-import Properties from "./components/Properties.jsx"
-import Toast from "./components/Toast.jsx"
+import Properties from "./components/Modals/Properties.jsx"
+import Toast from "./components/Modals/Toast.jsx"
 import { Sidebar } from "./components/Sidebar"
-import ContextMenu from "./components/ContextMenu"
+import ContextMenu from "./components/Modals/ContextMenu"
 import {
   onFileDragLeave,
   onFileDragOver,
@@ -17,14 +17,14 @@ import {
   startDrag
 } from "./utils/drag.js"
 import { handleKeybinds } from "./utils/keybinds.js"
-import Confirmation from "./components/Confirmation.jsx"
-import Settings from "./components/Settings.jsx"
+import Confirmation from "./components/Modals/Confirmation.jsx"
+import Settings from "./components/Modals/Settings.jsx"
 import StatusBar from "./components/StatusBar.jsx"
-import SetupScreen from "./components/SetupScreen.jsx"
+import SetupScreen from "./components/Modals/SetupScreen.jsx"
 import { useSearch } from "./hooks/useSearch.jsx"
-import SearchResults from "./components/SearchResults.jsx"
-import KeybindingsOverview from "./components/KeybindingsOverview.jsx"
-import OpenWith from "./components/OpenWith.jsx"
+import SearchResults from "./components/Modals/SearchResults.jsx"
+import KeybindingsOverview from "./components/Modals/KeybindingsOverview.jsx"
+import OpenWith from "./components/Modals/OpenWith.jsx"
 
 function App() {
   const settings = useSettings()

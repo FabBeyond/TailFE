@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, render, screen } from "@testing-library/react"
-import Toast from "../src/renderer/src/components/Toast.jsx"
+import Toast from "../src/renderer/src/components/Modals/Toast.jsx"
 import { showToast } from "../src/renderer/src/utils/toast.js"
 
 beforeEach(() => vi.useFakeTimers())

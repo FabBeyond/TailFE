@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
-import Settings from "../src/renderer/src/components/Settings.jsx"
+import Settings from "../src/renderer/src/components/Modals/Settings.jsx"
 import { SettingsProvider, useSettings } from "../src/renderer/src/hooks/useSettings.jsx"
 import { UIProvider } from "../src/renderer/src/hooks/useUI.jsx"
 import { OpenOverlay, SETTINGS_OVERLAY } from "./helpers.js"
