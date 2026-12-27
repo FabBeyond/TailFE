@@ -110,15 +110,6 @@ function SearchFilters() {
           <button
             className="adv-search-button"
             onClick={async () => {
-              // if (!invalidFields.dir) {
-              //   toggleInvalid()
-              //   showToast("Couldn't start search", "Target directory does not exist", "error")
-              // } else if (term.trim() === "") {
-              //   showToast("Couldn't start search", "Search term is empty", "warning")
-              // } else {
-              //   search(dir, term, { size: size })
-              // }
-
               let invalid = false
 
               const path = normalizePath(dir)
