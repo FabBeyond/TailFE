@@ -10,7 +10,7 @@ import { ZipArchive } from "archiver"
 import icon from "../../resources/icon.png?asset"
 import { randomUUID } from "node:crypto"
 import { getMainWindow } from "./index.js"
-import { isIndexed, queryIndex } from "./fileIndex.js"
+import { isIndexed, queryIndex, refreshIndex } from "./fileIndex.js"
 
 const FILE_MANAGER_DESKTOP_IDS = [
   "org.gnome.nautilus.desktop",
@@ -327,9 +327,10 @@ export function registerIpcHandlers() {
       })
     )
   })
-  handle("delete-file", (filePath) => {
+  handle("delete-file", async (filePath) => {
     if (isDriveRoot(filePath)) return { error: "EPERM" }
-    return shell.trashItem(filePath)
+    await shell.trashItem(filePath)
+    refreshIndex(dirname(filePath))
   })
   handle("create-folder", async (dir) => {
     for (let i = 1; ; i++) {
@@ -337,6 +338,7 @@ export function registerIpcHandlers() {
       const path = toPosix(join(dir, name))
       try {
         await fs.mkdir(path)
+        refreshIndex(dirname(path))
         return { path }
       } catch (err) {
         if (err.code !== "EEXIST") throw err
@@ -348,6 +350,7 @@ export function registerIpcHandlers() {
     if (basename(path).toLowerCase() !== basename(newPath) && (await exists(newPath)))
       return { error: "EEXIST" }
     await fs.rename(path, newPath)
+    refreshIndex(dirname(path))
   })
   handle("open-file", async (path, token) => {
     const stats = await fs.stat(path).catch(() => null)
@@ -373,7 +376,10 @@ export function registerIpcHandlers() {
 
     if (!copy) {
       try {
-        return await fs.rename(oldPath, newPath)
+        await fs.rename(oldPath, newPath)
+        refreshIndex(dirname(oldPath))
+        refreshIndex(dirname(newPath))
+        return
       } catch (err) {
         if (err.code !== "EXDEV") throw err
       }
@@ -435,9 +441,18 @@ export function registerIpcHandlers() {
     } finally {
       zipFile.close()
     }
+
+    refreshIndex(dirname(path))
   })
   handle("create-archive", async (paths, destZip) => {
-    if (await exists(destZip)) return { error: "EEXIST" }
+    for (let i = 0; ; i++) {
+      const [, stem, ext] = basename(destZip).match(/^(\.*[^.]*)(.*)$/)
+      const path = i === 0 ? destZip : `${join(dirname(destZip), stem)} (${i})${ext}`
+      if (!(await exists(path))) {
+        destZip = path
+        break
+      }
+    }
 
     const archive = new ZipArchive({ zlib: { level: 6 } })
     const done = pipeline(archive, createWriteStream(destZip))
@@ -455,6 +470,8 @@ export function registerIpcHandlers() {
       await fs.rm(destZip, { force: true })
       throw err
     }
+
+    refreshIndex(dirname(paths[0]))
   })
   handle("list-drives", async () => {
     if (process.platform === "linux") {
@@ -559,6 +576,7 @@ export function registerIpcHandlers() {
         detached: true,
         stdio: "ignore"
       }).unref()
+      return
     }
 
     if (process.platform === "darwin") {

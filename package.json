@@ -1,7 +1,7 @@
 {
   "name": "TailFE",
   "version": "0.5.0-alpha",
-  "description": "A cusomizable, cross platform file exporer",
+  "description": "A customizable, cross platform file explorer",
   "main": "./out/main/index.js",
   "author": "fabbeyond.dev",
   "homepage": "https://fabbeyond.dev",

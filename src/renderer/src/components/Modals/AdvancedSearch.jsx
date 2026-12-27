@@ -27,7 +27,7 @@ function SearchFilters() {
   useEffect(() => {
     //eslint-disable-next-line
     setDir(getPath(activeTab))
-  }, [setDir, overlay, getPath, activeTab, term])
+  }, [setDir, overlay, getPath, activeTab])
 
   if (overlay?.type !== "searchfilters") return null
 

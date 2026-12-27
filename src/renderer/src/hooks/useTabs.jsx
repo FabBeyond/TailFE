@@ -232,10 +232,6 @@ export function TabsProvider({ children, startupPath = "/" }) {
     [cursor, selectedFiles]
   )
 
-  useEffect(() => {
-    loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
-  }, [loadTab, initialTab])
-
   const setActiveTab = useCallback(
     (id) => {
       setActiveTabState(id)
