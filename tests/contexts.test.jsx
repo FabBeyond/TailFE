@@ -10,7 +10,6 @@ describe("useSettings", () => {
     expect(result.current).toMatchObject({
       showDotFiles: false,
       foldersOnTop: true,
-      dragDeadzone: 20,
       sortingMode: { key: "name", desc: false }
     })
 

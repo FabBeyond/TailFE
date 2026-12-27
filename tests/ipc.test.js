@@ -732,13 +732,14 @@ describe("create-archive", () => {
     expect(await zipNames(dest)).toEqual(expect.arrayContaining(["a.txt", "docs/b.md"]))
   })
 
-  it("refuses to overwrite an existing file", async () => {
+  it("picks a free name instead of overwriting an existing file", async () => {
     await fs.writeFile(join(tmp, "a.txt"), "hello")
     await fs.writeFile(join(tmp, "out.zip"), "keep")
 
     const result = await call("create-archive", [join(tmp, "a.txt")], join(tmp, "out.zip"))
-    expect(result).toEqual({ error: "EEXIST" })
+    expect(result).toEqual({ success: true })
     expect(await fs.readFile(join(tmp, "out.zip"), "utf8")).toBe("keep")
+    expect(await zipNames(join(tmp, "out (1).zip"))).toEqual(["a.txt"])
   })
 
   it("leaves no partial archive behind when a source is missing", async () => {

@@ -1,33 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react"
+import { getDefaultValues } from "../utils/settings"
 
 const SettingsContext = createContext(null)
-const DEFAULT_SETTINGS = {
-  completedSetup: false,
-  showDotFiles: false,
-  darkenDotFiles: true,
-  mainZoom: 20,
-  columnWidths: { nameCol: 300, sizeCol: 150, typeCol: 120 },
-  searchWidth: 300,
-  sidebarWidth: 200,
-  foldersOnTop: true,
-  dragDeadzone: 20,
-  sortingMode: { key: "name", desc: false },
-  showDeleteConfirmation: true,
-  showExecutionConfirmation: true,
-  showZipBombWarning: true,
-  startupPath: "/",
-  radiusPercent: 50,
-  categorizeDays: false,
-  places: [
-    { name: "Home", icon: "house", folder: "home" },
-    { name: "Documents", icon: "file-text", folder: "documents" },
-    { name: "Downloads", icon: "download", folder: "downloads" },
-    { name: "Pictures", icon: "image", folder: "pictures" }
-  ],
-  typeExclusions: [""],
-  longPathStyle: "scroll",
-  theme: null
-}
+const DEFAULT_SETTINGS = getDefaultValues()
 
 function mergeSettings(saved = {}) {
   return {

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useSettings } from "../../hooks/useSettings"
 import { RotateCcw } from "lucide-react"
 import { controls } from "./Settings"
+import { getSetting } from "../../utils/settings"
 
 const SCREENS = [Screen0, Screen1, Screen2, Screen3]
 
@@ -64,14 +65,7 @@ function Screen1() {
     <>
       <p className="setup-mid-title">Choose a startup path</p>
       <div className="setup-content">
-        <SettingsRow
-          setting={{
-            key: "startupPath",
-            label: "Startup Path",
-            desc: "Path shown on startup",
-            type: "path"
-          }}
-        />
+        <SettingsRow setting={getSetting("startupPath")} />
       </div>
     </>
   )
@@ -81,30 +75,9 @@ function Screen2() {
     <>
       <p className="setup-mid-title">Confirmations</p>
       <div className="setup-content" style={{ gap: "20px" }}>
-        <SettingsRow
-          setting={{
-            key: "showDeleteConfirmation",
-            label: "Delete confirmation popup",
-            desc: "Open a popup to confirm file deletion",
-            type: "toggle"
-          }}
-        />
-        <SettingsRow
-          setting={{
-            key: "showExecutionConfirmation",
-            label: "Execution confirmation popup",
-            desc: "Open a popup to confirm execution of files",
-            type: "toggle"
-          }}
-        />
-        <SettingsRow
-          setting={{
-            key: "showZipBombWarning",
-            label: "Zip bomb warning popup",
-            desc: "Show a warning before extracting potential zip bombs",
-            type: "toggle"
-          }}
-        />
+        <SettingsRow setting={getSetting("showDeleteConfirmation")} />
+        <SettingsRow setting={getSetting("showExecutionConfirmation")} />
+        <SettingsRow setting={getSetting("showZipBombWarning")} />
       </div>
     </>
   )
@@ -114,41 +87,10 @@ function Screen3() {
     <>
       <p className="setup-mid-title">Looks</p>
       <div className="setup-content" style={{ gap: "20px" }}>
-        <SettingsRow
-          setting={{
-            key: "radiusPercent",
-            label: "Roundness",
-            desc: "Roundness of corners",
-            min: 0,
-            max: 100,
-            unit: "px",
-            type: "slider"
-          }}
-        />
-        <SettingsRow
-          setting={{
-            key: "showDotFiles",
-            label: "Show hidden files",
-            desc: "Show dotfiles like .git or .config",
-            type: "toggle"
-          }}
-        />
-        <SettingsRow
-          setting={{
-            key: "darkenDotFiles",
-            label: "Darken hidden files",
-            desc: "Darken the text of hidden files",
-            type: "toggle"
-          }}
-        />
-        <SettingsRow
-          setting={{
-            key: "foldersOnTop",
-            label: "Folders on top",
-            desc: "Sort folders before files",
-            type: "toggle"
-          }}
-        />
+        <SettingsRow setting={getSetting("radiusPercent")} />
+        <SettingsRow setting={getSetting("showDotFiles")} />
+        <SettingsRow setting={getSetting("darkenDotFiles")} />
+        <SettingsRow setting={getSetting("foldersOnTop")} />
       </div>
     </>
   )

@@ -136,14 +136,14 @@ describe("SetupScreen", () => {
     setup({ startupPath: "/home/user" })
     customize()
     next()
-    expect(row("Startup Path").querySelector("input").value).toBe("/home/user")
+    expect(row("Startup path").querySelector("input").value).toBe("/home/user")
   })
 
   it("the startup path screen saves a new path", async () => {
     setup()
     customize()
     next()
-    const input = row("Startup Path").querySelector("input")
+    const input = row("Startup path").querySelector("input")
     fireEvent.change(input, { target: { value: "/home/user" } })
     fireEvent.blur(input)
     await waitFor(() => expect(settings.startupPath).toBe("/home/user"))
