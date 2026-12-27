@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTabs } from "../../hooks/useTabs"
 import { useUI } from "../../hooks/useUI"
-import { createFolder, deleteFile, openFile } from "../../utils/fileActions"
+import { createFolder, deleteFile } from "../../utils/fileActions"
 import { getFileExtension } from "../../utils/fileUtils.js"
 import { getLastPathElement } from "../../utils/paths"
 import {
@@ -30,13 +30,11 @@ function ContextMenu() {
     setSelectedFiles,
     setActiveTab,
     selectedFiles,
-    navigate,
+    openEntry,
     addTab,
     getPath,
-    removeTab,
-    getNeighbourID,
     refresh,
-    tabs
+    closeTab
   } = useTabs()
   const { showDeleteConfirmation, categorizeDays, updateSetting, places, showZipBombWarning } =
     useSettings()
@@ -94,13 +92,7 @@ function ContextMenu() {
         name: "Open",
         icon: FolderIcon,
         show: isEntry,
-        action: async () => {
-          if (menu.isDirectory) {
-            navigate(activeTab, menu.target)
-          } else {
-            await openFile(menu.target)
-          }
-        }
+        action: async () => openEntry(menu.target)
       },
       {
         name: "Open With",
@@ -206,15 +198,7 @@ function ContextMenu() {
         name: "Close Tab",
         icon: XIcon,
         show: isTab,
-        action: () => {
-          if (tabs.length === 1) {
-            showToast("Can't close Tab", "Can't close last open Tab", "error")
-            return
-          }
-          const neighbourId = getNeighbourID(menu.target, -1) ?? getNeighbourID(menu.target, 1)
-          setActiveTab(neighbourId)
-          removeTab(menu.target)
-        }
+        action: () => closeTab(menu.target)
       },
       {
         name: "Delete",

@@ -23,15 +23,7 @@ const NORMAL_KEYS = {
   gg: (states) => states.moveCursor(-Infinity),
   G: (states) => states.moveCursor(Infinity),
   gt: (states) => states.addTab(),
-  gT: (states) => {
-    const oldActive = states.activeTab
-    const neighbourId =
-      states.getNeighbourID(states.activeTab, -1) ?? states.getNeighbourID(states.activeTab, 1)
-    if (neighbourId == null) return
-
-    states.setActiveTab(neighbourId)
-    states.removeTab(oldActive)
-  },
+  gT: (states) => states.closeTab(states.activeTab),
   dd: (states) => {
     const targets = states.getTargets()
     if (targets.length === 0) return
@@ -64,15 +56,10 @@ const NORMAL_KEYS = {
     states.setCurMode("normal")
   },
   l: async (states) => {
-    const { getTargets, getSelectedEntry, activeTab, navigate } = states
+    const { getTargets, openEntry } = states
     const target = getTargets()
 
-    const path = target[0]
-    const entry = getSelectedEntry(activeTab, path)
-    if (!entry) return
-
-    if (entry.isDirectory) navigate(activeTab, path)
-    else await openFile(path)
+    openEntry(target[0])
 
     states.setCurMode("normal")
   },

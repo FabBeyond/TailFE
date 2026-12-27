@@ -3,7 +3,7 @@ import { useSettings } from "../hooks/useSettings"
 import { concatPath, IS_WIN } from "../utils/paths"
 import { FolderIcon, LinkIcon } from "lucide-react"
 import { timeAgo } from "../utils/timeAgo"
-import { rename, openFile } from "../utils/fileActions.js"
+import { rename } from "../utils/fileActions.js"
 import { bytesToReadable, fileTypeLabel, isExcluded } from "../utils/fileUtils.js"
 import { getFileIcon } from "../utils/fileIcons.js"
 import { showToast } from "../utils/toast.js"
@@ -30,17 +30,16 @@ function RenameInput({ initialName, onSubmit, onCancel }) {
 
 const File = memo(function File({
   file,
-  tabId,
   tabPath,
   onSelect,
   isSelected,
   isRenaming,
   setRenaming,
   typed,
-  navigate,
   refresh,
   isCursor,
-  setCursor
+  setCursor,
+  openEntry
 }) {
   const { mainZoom, columnWidths, darkenDotFiles, typeExclusions } = useSettings()
 
@@ -58,13 +57,7 @@ const File = memo(function File({
         onSelect([path])
         setCursor(path)
       }}
-      onDoubleClick={async () => {
-        if (file.isDirectory) {
-          navigate(tabId, path)
-        } else {
-          await openFile(path)
-        }
-      }}
+      onDoubleClick={() => openEntry(path)}
       draggable={!isRenaming}
     >
       <button style={{ fontSize: mainZoom }}>

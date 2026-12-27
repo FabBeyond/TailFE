@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react"
 import { showToast, errorMessage } from "../utils/toast.js"
 import { concatPath, normalizePath, removeLastPathElement } from "../utils/paths.js"
+import { openFile } from "../utils/fileActions.js"
 
 const TabsContext = createContext(null)
 const createInitialTab = (path) => ({
@@ -231,7 +232,6 @@ export function TabsProvider({ children, startupPath = "/" }) {
     () => (selectedFiles.length ? selectedFiles : cursor ? [cursor] : []),
     [cursor, selectedFiles]
   )
-
   const setActiveTab = useCallback(
     (id) => {
       setActiveTabState(id)
@@ -241,6 +241,29 @@ export function TabsProvider({ children, startupPath = "/" }) {
     },
     [resetVisual]
   )
+  const openEntry = useCallback(
+    async (path) => {
+      const entry = getSelectedEntry(activeTab, path)
+      if (!entry) return
+
+      if (entry.isDirectory) navigate(activeTab, path)
+      else await openFile(path)
+    },
+    [activeTab, getSelectedEntry, navigate]
+  )
+  const closeTab = useCallback(
+    (tabId) => {
+      if (tabs.length === 1) {
+        showToast("Can't close Tab", "Can't close last open Tab", "error")
+        return
+      }
+      const neighbourId = getNeighbourID(tabId, -1) ?? getNeighbourID(tabId, 1)
+      setActiveTab(neighbourId)
+      removeTab(tabId)
+    },
+    [getNeighbourID, removeTab, setActiveTab, tabs.length]
+  )
+
   useEffect(() => {
     loadTab(initialTab.id, initialTab.path, (tab, loaded) => ({ ...tab, history: [loaded] }), true)
   }, [loadTab, initialTab])
@@ -287,7 +310,9 @@ export function TabsProvider({ children, startupPath = "/" }) {
       clipboard,
       getTargets,
       cursor,
-      setCursor
+      setCursor,
+      openEntry,
+      closeTab
     }),
     [
       activeTab,
@@ -313,7 +338,9 @@ export function TabsProvider({ children, startupPath = "/" }) {
       clipboard,
       getTargets,
       cursor,
-      setCursor
+      setCursor,
+      openEntry,
+      closeTab
     ]
   )
 

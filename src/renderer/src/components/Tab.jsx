@@ -59,7 +59,7 @@ function Tab() {
     getPath,
     setSelectedFiles,
     selectedFiles,
-    navigate,
+    openEntry,
     refresh,
     cursor,
     setCursor
@@ -104,7 +104,6 @@ function Tab() {
       <File
         key={file.name}
         file={file}
-        tabId={activeTab}
         tabPath={dir}
         onSelect={setSelectedFiles}
         isSelected={selectedFiles.includes(filePath)}
@@ -114,7 +113,7 @@ function Tab() {
         setRenaming={setRenaming}
         typed={curMode === "insert" && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}
         refresh={refresh}
-        navigate={navigate}
+        openEntry={openEntry}
       />
     )
   }
