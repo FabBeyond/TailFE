@@ -50,15 +50,33 @@
   margin: 0 10px;
   color: var(--text-muted);
 }
-.search-input {
+.search-bar {
   display: flex;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 4px 0 10px;
   border: var(--border-width) solid var(--border-input);
-  border-radius: var(--radius-md);
   align-items: center;
   background-color: var(--menus);
   color: var(--text-color);
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+.top-bar .search-options {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: var(--radius-sd);
+}
+.top-bar .search-options:hover {
+  background-color: var(--menu-item-hover);
+  cursor: pointer;
 }
 .top-bar > .resize-handle {
   margin: 0 -11px;

@@ -1,0 +1,45 @@
+.adv-search-input {
+  display: flex;
+  height: 40px;
+  padding: 0 4px 0 10px;
+  border: var(--border-width) solid var(--border-input);
+  align-items: center;
+  background-color: var(--menus);
+  color: var(--text-color);
+}
+.adv-search-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.adv-search-content .invalid {
+  border: 2px solid var(--error);
+}
+.adv-search-button {
+  background-color: var(--menus);
+  border: var(--border-width) solid var(--border-input);
+  cursor: pointer;
+  color: var(--text-color);
+  height: 50px;
+}
+.adv-search-button:hover {
+  background-color: var(--menu-item-hover);
+}
+.adv-double-input {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+}
+.adv-double-input * {
+  flex: 1;
+}
+.adv-includes {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+.adv-checkbox {
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+}

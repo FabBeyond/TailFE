@@ -25,6 +25,7 @@ import { useSearch } from "./hooks/useSearch.jsx"
 import SearchResults from "./components/Modals/SearchResults.jsx"
 import KeybindingsOverview from "./components/Modals/KeybindingsOverview.jsx"
 import OpenWith from "./components/Modals/OpenWith.jsx"
+import SearchFilters from "./components/Modals/AdvancedSearch.jsx"
 
 function App() {
   const settings = useSettings()
@@ -165,6 +166,7 @@ function App() {
       <SearchResults />
       <KeybindingsOverview />
       <OpenWith />
+      <SearchFilters />
     </div>
   )
 }

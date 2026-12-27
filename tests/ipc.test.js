@@ -2,12 +2,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import fs from "node:fs/promises"
 import os from "node:os"
-import { join } from "node:path"
+import { basename, join, sep } from "node:path"
 import { execFile } from "node:child_process"
 import { crc32 } from "node:zlib"
 import { app, shell } from "electron"
 import { openPromise } from "yauzl"
 import { registerIpcHandlers } from "../src/main/ipc.js"
+import { isIndexed, queryIndex } from "../src/main/fileIndex.js"
 
 const handlers = {}
 const listeners = {}
@@ -794,5 +795,141 @@ describe("start-drag", () => {
       listeners["start-drag"](event, paths, png("icon"))
       expect(event.sender.startDrag).not.toHaveBeenCalled()
     }
+  })
+})
+
+describe("search", () => {
+  let searchId = 0
+
+  const makeSender = () => {
+    const messages = []
+    return {
+      id: 1,
+      messages,
+      isDestroyed: () => false,
+      send: (channel, msg) => messages.push({ channel, ...msg })
+    }
+  }
+  const search = (sender, dir, term, id = ++searchId) => handlers.search({ sender }, id, dir, term)
+  const found = (sender) => sender.messages.flatMap((m) => m.entries.map((e) => e.path)).sort()
+  const indexed = (path) => ({
+    name: basename(path),
+    path,
+    isDirectory: false,
+    symlink: false,
+    size: null,
+    lastModified: null,
+    pending: true
+  })
+  const deferred = () => {
+    let resolve
+    const promise = new Promise((r) => (resolve = r))
+    return { promise, resolve }
+  }
+
+  beforeEach(() => {
+    isIndexed.mockImplementation(() => false)
+    queryIndex.mockImplementation(async () => [])
+  })
+
+  it("finds matches at every depth and ends with a single done message", async () => {
+    await fs.mkdir(join(tmp, "a", "b"), { recursive: true })
+    await fs.mkdir(join(tmp, "report-dir"))
+    await fs.writeFile(join(tmp, "a", "b", "report.txt"), "")
+    await fs.writeFile(join(tmp, "other.txt"), "")
+
+    const sender = makeSender()
+    await search(sender, tmp, "report")
+
+    expect(found(sender)).toEqual([join(tmp, "a", "b", "report.txt"), join(tmp, "report-dir")])
+    expect(sender.messages.every((m) => m.channel === "search-results")).toBe(true)
+    expect(sender.messages.filter((m) => m.done)).toHaveLength(1)
+    expect(sender.messages.at(-1)).toMatchObject({ entries: [], done: true })
+  })
+
+  it("matches names case-insensitively", async () => {
+    await fs.writeFile(join(tmp, "README.md"), "")
+    const sender = makeSender()
+    await search(sender, tmp, "readme")
+    expect(found(sender)).toEqual([join(tmp, "README.md")])
+  })
+
+  it("answers an indexed folder from the index without reading it", async () => {
+    const idx = join(tmp, "idx")
+    await fs.mkdir(join(idx, "sub"), { recursive: true })
+    await fs.writeFile(join(idx, "disk-only-match.txt"), "")
+    await fs.writeFile(join(idx, "sub", "deep-match.txt"), "")
+    isIndexed.mockImplementation((p) => p === idx || p.startsWith(idx + sep))
+    queryIndex.mockImplementation(async () => [indexed(join(idx, "from-index-match.txt"))])
+
+    const sender = makeSender()
+    await search(sender, tmp, "match")
+
+    expect(found(sender)).toEqual([join(idx, "from-index-match.txt")])
+    expect(queryIndex).toHaveBeenCalledTimes(1)
+    expect(queryIndex).toHaveBeenCalledWith(idx, "match")
+  })
+
+  it("still reads folders next to an indexed one from disk", async () => {
+    const idx = join(tmp, "idx")
+    await fs.mkdir(idx)
+    await fs.mkdir(join(tmp, "plain"))
+    await fs.writeFile(join(tmp, "plain", "x-match.txt"), "")
+    isIndexed.mockImplementation((p) => p === idx)
+    queryIndex.mockImplementation(async () => [indexed(join(idx, "y-match.txt"))])
+
+    const sender = makeSender()
+    await search(sender, tmp, "match")
+
+    expect(found(sender)).toEqual([join(idx, "y-match.txt"), join(tmp, "plain", "x-match.txt")])
+  })
+
+  it("uses only the index when the searched folder itself is indexed", async () => {
+    await fs.writeFile(join(tmp, "disk-match.txt"), "")
+    isIndexed.mockImplementation(() => true)
+    queryIndex.mockImplementation(async () => [indexed(join(tmp, "index-match.txt"))])
+
+    const sender = makeSender()
+    await search(sender, tmp, "match")
+
+    expect(queryIndex).toHaveBeenCalledWith(tmp, "match")
+    expect(found(sender)).toEqual([join(tmp, "index-match.txt")])
+    expect(sender.messages.at(-1)).toMatchObject({ done: true })
+  })
+
+  it("lists a matching indexed folder exactly once", async () => {
+    const idx = join(tmp, "match-folder")
+    await fs.mkdir(idx)
+    isIndexed.mockImplementation((p) => p === idx)
+
+    const sender = makeSender()
+    await search(sender, tmp, "match")
+
+    expect(found(sender)).toEqual([idx])
+  })
+
+  it("sends no empty batch for an indexed folder without matches", async () => {
+    isIndexed.mockImplementation(() => true)
+    const sender = makeSender()
+    await search(sender, tmp, "nothing")
+    expect(sender.messages).toEqual([
+      { channel: "search-results", id: searchId, entries: [], done: true }
+    ])
+  })
+
+  it("drops the results of a search replaced while it waited on the index", async () => {
+    isIndexed.mockImplementation(() => true)
+    const slow = deferred()
+    queryIndex.mockImplementationOnce(() => slow.promise)
+
+    const sender = makeSender()
+    const firstId = ++searchId
+    const first = search(sender, tmp, "old", firstId)
+    await search(sender, tmp, "new")
+    slow.resolve([indexed(join(tmp, "old-match.txt"))])
+    await first
+
+    expect(sender.messages.filter((m) => m.id === firstId)).toEqual([])
+    expect(sender.messages.at(-1)).toMatchObject({ id: searchId, done: true })
   })
 })

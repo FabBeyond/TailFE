@@ -3,7 +3,13 @@ import { useTabs } from "../hooks/useTabs"
 import { useSearch } from "../hooks/useSearch"
 import { useUI } from "../hooks/useUI"
 import { removeLastPathElement, pathParts } from "../utils/paths"
-import { ChevronLeftIcon, ChevronRightIcon, ArrowUp, SettingsIcon } from "lucide-react"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ArrowUp,
+  SettingsIcon,
+  SlidersVerticalIcon
+} from "lucide-react"
 import { useSettings } from "../hooks/useSettings"
 import { startResizeDelta } from "../utils/resize"
 
@@ -59,23 +65,29 @@ function Search() {
   const { search } = useSearch()
   const { getPath, activeTab } = useTabs()
   const { searchWidth } = useSettings()
+  const { setOverlay } = useUI()
 
   return (
-    <input
-      value={input}
-      onChange={(e) => setInput(e.target.value)}
-      className="search-input"
-      placeholder="Search..."
-      style={{ width: `${searchWidth}px` }}
-      onKeyUp={(e) => {
-        if (e.key === "Enter") {
-          if (input !== "") search(getPath(activeTab), input)
-          e.target.blur()
-        } else if (e.key === "Escape") {
-          e.target.blur()
-        }
-      }}
-    />
+    <div className="search-bar" style={{ width: `${searchWidth}px` }}>
+      <input
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        className="search-input"
+        placeholder="Search..."
+        onKeyUp={(e) => {
+          if (e.key === "Enter") {
+            if (input !== "") search(getPath(activeTab), input, null)
+            e.target.blur()
+          } else if (e.key === "Escape") {
+            e.target.blur()
+          }
+        }}
+      />
+      <SlidersVerticalIcon
+        className="search-options"
+        onClick={() => setOverlay({ type: "searchfilters" })}
+      />
+    </div>
   )
 }
 

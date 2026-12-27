@@ -54,12 +54,12 @@ export function SearchProvider({ children }) {
   )
 
   const search = useCallback(
-    (dir, term) => {
+    (dir, term, advOptions) => {
       idRef.current++
       setTerm(term)
       setResults([])
       setDone(false)
-      setOverlay({ type: "searchresults" })
+      setOverlay({ type: "searchresults", adv: advOptions })
       window.api.search(idRef.current, dir, term)
     },
     [setDone, setOverlay]

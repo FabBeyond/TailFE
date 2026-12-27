@@ -18,6 +18,22 @@ function SearchResults() {
     ? { display: "flex", alignItems: "center", justifyContent: "center" }
     : {}
 
+  const isAdv = overlay.adv !== null
+
+  let files = results
+  if (isAdv) {
+    const adv = overlay.adv
+
+    if (adv.size !== null) {
+      files = files.filter(
+        (file) => file.size !== null && file.size >= adv.size[0] && file.size <= adv.size[1]
+      )
+    }
+
+    if (!adv.includes.folders) files = files.filter((file) => !file.isDirectory)
+    if (!adv.includes.files) files = files.filter((file) => file.isDirectory)
+  }
+
   return (
     <div className="properties-blocker" onClick={() => setOverlay(null)}>
       <div
@@ -30,9 +46,9 @@ function SearchResults() {
           <XIcon onClick={() => setOverlay(null)} className="close-button" />
         </div>
         <div className="search-results" style={style}>
-          {results.length ? (
+          {files.length ? (
             <>
-              {results.map((r) => (
+              {files.map((r) => (
                 <Result
                   key={r.path}
                   file={r}
@@ -46,10 +62,10 @@ function SearchResults() {
             </>
           ) : (
             <>
-              {done ? (
+              {!done ? (
                 <p className="search-res-preview">{"Searching..."}</p>
               ) : (
-                <p className="search-res-preview">No results found</p>
+                <p className="search-res-preview">No results found.</p>
               )}
             </>
           )}

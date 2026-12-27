@@ -15,3 +15,4 @@
 @import "./components/searchresults.css" layer(app);
 @import "./components/keybindingsoverview.css" layer(app);
 @import "./components/openwith.css" layer(app);
+@import "./components/advsearch.css" layer(app);
