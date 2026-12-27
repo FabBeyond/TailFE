@@ -18,7 +18,7 @@ function SearchResults() {
     ? { display: "flex", alignItems: "center", justifyContent: "center" }
     : {}
 
-  const isAdv = overlay.adv !== null
+  const isAdv = overlay.adv != null
 
   let files = results
   if (isAdv) {
@@ -65,7 +65,7 @@ function SearchResults() {
               {!done ? (
                 <p className="search-res-preview">{"Searching..."}</p>
               ) : (
-                <p className="search-res-preview">No results found.</p>
+                <p className="search-res-preview">No results found</p>
               )}
             </>
           )}

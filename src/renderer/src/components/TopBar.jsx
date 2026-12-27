@@ -76,7 +76,7 @@ function Search() {
         placeholder="Search..."
         onKeyUp={(e) => {
           if (e.key === "Enter") {
-            if (input !== "") search(getPath(activeTab), input, null)
+            if (input !== "") search(getPath(activeTab), input)
             e.target.blur()
           } else if (e.key === "Escape") {
             e.target.blur()

@@ -186,6 +186,6 @@ describe("search box", () => {
 
   it("uses the stored width", () => {
     setup()
-    expect(box().style.width).toBe("200px")
+    expect(box().closest(".search-bar").style.width).toBe("200px")
   })
 })
