@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { mockApi } from "./helpers.js"
-import { createFolder, deleteFile, openFile } from "../src/renderer/src/utils/fileActions.js"
+import { createFolder, deleteFile } from "../src/renderer/src/utils/fileActions.js"
 import { showToast } from "../src/renderer/src/utils/toast.js"
 import ContextMenu from "../src/renderer/src/components/Modals/ContextMenu.jsx"
 
@@ -53,11 +53,10 @@ function setup(
     selectedFiles: ["/home/user/a.txt"],
     setSelectedFiles: vi.fn(),
     setActiveTab: vi.fn(),
-    navigate: vi.fn(),
+    openEntry: vi.fn(),
     addTab: vi.fn(),
     getPath: () => "/home/user",
-    removeTab: vi.fn(),
-    getNeighbourID: vi.fn(),
+    closeTab: vi.fn(),
     refresh: vi.fn(),
     ...tabOverrides
   }
@@ -183,18 +182,11 @@ describe("selection on open", () => {
 })
 
 describe("actions", () => {
-  it("Open navigates into folders", async () => {
+  it("Open opens the entry and closes the menu", async () => {
     setup(fileMenu("/home/user/docs", true))
     click("Open")
     await waitFor(() => expect(ui.setMenu).toHaveBeenCalledWith(null))
-    expect(tabs.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
-    expect(openFile).not.toHaveBeenCalled()
-  })
-
-  it("Open opens files", async () => {
-    setup(fileMenu("/home/user/a.txt"))
-    click("Open")
-    await waitFor(() => expect(openFile).toHaveBeenCalledWith("/home/user/a.txt"))
+    expect(tabs.openEntry).toHaveBeenCalledWith("/home/user/docs")
   })
 
   it("Open in new Tab adds a tab", async () => {
@@ -239,25 +231,10 @@ describe("actions", () => {
     )
   })
 
-  it("Close Tab activates the left neighbour and removes the tab", async () => {
-    setup(tabMenu("2"), { getNeighbourID: vi.fn((id, dir) => (dir === -1 ? "1" : null)) })
+  it("Close Tab closes the clicked tab", async () => {
+    setup(tabMenu("2"))
     click("Close Tab")
-    await waitFor(() => expect(tabs.removeTab).toHaveBeenCalledWith("2"))
-    expect(tabs.setActiveTab).toHaveBeenLastCalledWith("1")
-  })
-
-  it("Close Tab falls back to the right neighbour", async () => {
-    setup(tabMenu("1"), { getNeighbourID: vi.fn((id, dir) => (dir === 1 ? "2" : null)) })
-    click("Close Tab")
-    await waitFor(() => expect(tabs.removeTab).toHaveBeenCalledWith("1"))
-    expect(tabs.setActiveTab).toHaveBeenLastCalledWith("2")
-  })
-
-  it("Close Tab refuses to close the last tab", async () => {
-    setup(tabMenu("1"), { tabs: [{ id: "1" }] })
-    click("Close Tab")
-    await waitFor(() => expect(showToast).toHaveBeenCalled())
-    expect(tabs.removeTab).not.toHaveBeenCalled()
+    await waitFor(() => expect(tabs.closeTab).toHaveBeenCalledWith("2"))
   })
 })
 

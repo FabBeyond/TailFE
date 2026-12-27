@@ -42,7 +42,7 @@ function setup(files, initialSettings, folders, tabOverrides = {}) {
     cursor: null,
     setCursor: vi.fn(),
     refresh: vi.fn(),
-    navigate: vi.fn(),
+    openEntry: vi.fn(),
     ...tabOverrides
   }
   return render(
@@ -319,10 +319,10 @@ describe.each([
     expect(rowFor(container, "b.txt").classList.contains("selected")).toBe(false)
   })
 
-  it("double-click navigates into folders", () => {
+  it("double-click opens the entry", () => {
     const { container } = render()
     fireEvent.doubleClick(rowFor(container, "docs"))
-    expect(tabs.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
+    expect(tabs.openEntry).toHaveBeenCalledWith("/home/user/docs")
   })
 
   it("renames the single selected file", () => {

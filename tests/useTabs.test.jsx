@@ -192,6 +192,59 @@ describe("tabs", () => {
   })
 })
 
+describe("openEntry", () => {
+  it("navigates into folders", async () => {
+    const result = await setup()
+    await act(() => result.current.openEntry("/home"))
+    expect(tab(result).path).toBe("/home")
+    expect(window.api.openFile).not.toHaveBeenCalled()
+  })
+
+  it("opens files without navigating", async () => {
+    const result = await setup()
+    await act(() => result.current.openEntry("/a.txt"))
+    expect(window.api.openFile).toHaveBeenCalledWith("/a.txt")
+    expect(tab(result).path).toBe("/")
+  })
+
+  it("does nothing for a path that is not in the tab", async () => {
+    const result = await setup()
+    await act(() => result.current.openEntry("/missing"))
+    expect(window.api.openFile).not.toHaveBeenCalled()
+    expect(tab(result).history).toEqual(["/"])
+  })
+})
+
+describe("closeTab", () => {
+  it("activates the left neighbour and removes the tab", async () => {
+    const result = await setup()
+    act(() => result.current.addTab())
+    act(() => result.current.addTab())
+    const [, middle, last] = result.current.tabs.map((t) => t.id)
+
+    act(() => result.current.closeTab(middle))
+    expect(result.current.activeTab).toBe("1")
+    expect(result.current.tabs.map((t) => t.id)).toEqual(["1", last])
+  })
+
+  it("falls back to the right neighbour", async () => {
+    const result = await setup()
+    act(() => result.current.addTab())
+    const right = result.current.tabs[1].id
+
+    act(() => result.current.closeTab("1"))
+    expect(result.current.activeTab).toBe(right)
+    expect(result.current.tabs.map((t) => t.id)).toEqual([right])
+  })
+
+  it("refuses to close the last tab and toasts", async () => {
+    const result = await setup()
+    act(() => result.current.closeTab("1"))
+    expect(result.current.tabs.map((t) => t.id)).toEqual(["1"])
+    expect(vi.mocked(showToast).mock.calls[0][2]).toBe("error")
+  })
+})
+
 describe("cursor and visual selection", () => {
   const ids = ["/a", "/b", "/c", "/d", "/e"]
   let list

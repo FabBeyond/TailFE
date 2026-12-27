@@ -70,7 +70,16 @@ describe("Enter in normal mode", () => {
   })
 })
 
-describe.each(["Enter", "l"])("%s on an executable", (key) => {
+describe("l in normal mode", () => {
+  it("opens the selected entry and returns to normal mode", async () => {
+    const states = { openEntry: vi.fn(), setCurMode: vi.fn(), selectedFiles: ["/home/a.txt"] }
+    keys(["l"], states)
+    expect(states.openEntry).toHaveBeenCalledWith("/home/a.txt")
+    await vi.waitFor(() => expect(states.setCurMode).toHaveBeenCalledWith("normal"))
+  })
+})
+
+describe.each(["Enter"])("%s on an executable", (key) => {
   const states = () => ({
     navigate: vi.fn(),
     setCurMode: vi.fn(),
@@ -283,9 +292,7 @@ describe("tab keys", () => {
   const tabStates = (overrides = {}) => ({
     tabs: [{ id: "1" }, { id: "2" }],
     addTab: vi.fn(),
-    setActiveTab: vi.fn(),
-    removeTab: vi.fn(),
-    getNeighbourID: vi.fn((id, delta) => (delta === -1 ? "0" : "2")),
+    closeTab: vi.fn(),
     ...overrides
   })
 
@@ -295,25 +302,10 @@ describe("tab keys", () => {
     expect(states.addTab).toHaveBeenCalled()
   })
 
-  it("gT closes the tab and activates the one on the left", () => {
+  it("gT closes the active tab", () => {
     const states = tabStates()
     keys(["g", "Shift", "T"], states)
-    expect(states.setActiveTab).toHaveBeenCalledWith("0")
-    expect(states.removeTab).toHaveBeenCalledWith("1")
-  })
-
-  it("gT falls back to the tab on the right", () => {
-    const states = tabStates({ getNeighbourID: vi.fn((id, delta) => (delta === -1 ? null : "2")) })
-    keys(["g", "T"], states)
-    expect(states.setActiveTab).toHaveBeenCalledWith("2")
-  })
-
-  // the context menu refuses this too (ContextMenu "Close Tab")
-  it("gT does not close the last tab", () => {
-    const states = tabStates({ tabs: [{ id: "1" }], getNeighbourID: vi.fn(() => null) })
-    keys(["g", "T"], states)
-    expect(states.removeTab).not.toHaveBeenCalled()
-    expect(states.setActiveTab).not.toHaveBeenCalled()
+    expect(states.closeTab).toHaveBeenCalledWith("1")
   })
 })
 
@@ -383,14 +375,9 @@ describe("dd", () => {
 
 describe("cursor targets", () => {
   it("l opens the folder under the cursor when nothing is selected", () => {
-    const navigate = vi.fn()
-    keys(["l"], {
-      navigate,
-      setCurMode: vi.fn(),
-      cursor: "/home/docs",
-      getSelectedEntry: () => dir("docs")
-    })
-    expect(navigate).toHaveBeenCalledWith("1", "/home/docs")
+    const openEntry = vi.fn()
+    keys(["l"], { openEntry, setCurMode: vi.fn(), cursor: "/home/docs" })
+    expect(openEntry).toHaveBeenCalledWith("/home/docs")
   })
 
   it("Enter opens the folder under the cursor when nothing is selected", () => {

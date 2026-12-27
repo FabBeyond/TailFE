@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { dir, file } from "./helpers.js"
-import { openFile, rename } from "../src/renderer/src/utils/fileActions.js"
+import { rename } from "../src/renderer/src/utils/fileActions.js"
 import { getFileIcon } from "../src/renderer/src/utils/fileIcons.js"
 import { SettingsProvider } from "../src/renderer/src/hooks/useSettings.jsx"
 import File from "../src/renderer/src/components/File.jsx"
@@ -19,7 +19,6 @@ let props
 function rowProps(entry, overrides = {}) {
   return {
     file: entry,
-    tabId: "1",
     tabPath: "/home/user",
     onSelect: vi.fn(),
     isSelected: false,
@@ -29,7 +28,7 @@ function rowProps(entry, overrides = {}) {
     setRenaming: vi.fn(),
     typed: "",
     refresh: vi.fn(),
-    navigate: vi.fn(),
+    openEntry: vi.fn(),
     ...overrides
   }
 }
@@ -124,18 +123,10 @@ describe("clicking", () => {
     expect(props.setCursor).toHaveBeenCalledWith("/home/user/a.txt")
   })
 
-  it("double-click navigates into folders", () => {
+  it("double-click opens the entry by its full path", () => {
     setup(dir("docs"))
     fireEvent.doubleClick(screen.getByText("docs"))
-    expect(props.navigate).toHaveBeenCalledWith("1", "/home/user/docs")
-    expect(openFile).not.toHaveBeenCalled()
-  })
-
-  it("double-click opens files", async () => {
-    setup(file("a.txt"))
-    fireEvent.doubleClick(screen.getByText("a.txt"))
-    await waitFor(() => expect(openFile).toHaveBeenCalledWith("/home/user/a.txt"))
-    expect(props.navigate).not.toHaveBeenCalled()
+    expect(props.openEntry).toHaveBeenCalledWith("/home/user/docs")
   })
 })
 
@@ -254,7 +245,7 @@ describe("renaming", () => {
   it("double-clicking the input does not open the file", () => {
     setup(file("a.txt"), renaming)
     fireEvent.doubleClick(input())
-    expect(openFile).not.toHaveBeenCalled()
+    expect(props.openEntry).not.toHaveBeenCalled()
   })
 })
 
