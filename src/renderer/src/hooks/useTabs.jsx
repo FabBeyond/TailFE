@@ -30,6 +30,10 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const visualDelta = useRef(0)
   const clipboard = useRef([])
   const [cursor, setCursor] = useState(null)
+  const cursorRef = useRef(cursor)
+  useEffect(() => {
+    cursorRef.current = cursor
+  }, [cursor])
 
   const resetVisual = useCallback(() => {
     visualAnchor.current = null
@@ -184,11 +188,12 @@ export function TabsProvider({ children, startupPath = "/" }) {
   const refresh = useCallback(async () => {
     tabs.forEach((t) => reloadTab(t.id, t.path))
     setTreeVersion((prev) => prev + 1)
-    if (!cursor) return
+    const current = cursorRef.current
+    if (!current) return
 
-    const result = await window.api.exists(cursor)
-    if (result.error) setCursor((c) => (c === cursor ? null : c))
-  }, [tabs, reloadTab, cursor])
+    const result = await window.api.exists(current)
+    if (result.error) setCursor((c) => (c === current ? null : c))
+  }, [tabs, reloadTab])
   const moveCursor = useCallback(
     (delta) => {
       const items = [...document.querySelectorAll(".file-list > .file")]

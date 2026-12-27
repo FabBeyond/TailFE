@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 import { useSettings } from "../hooks/useSettings"
 import { useTabs } from "../hooks/useTabs"
 import { useUI } from "../hooks/useUI"
@@ -21,8 +21,8 @@ const midnight = (d = new Date()) => {
   x.setHours(0, 0, 0, 0)
   return x
 }
-const DOWNLOADS_CATEGORIES = (t) => {
-  const now = new Date()
+const DOWNLOADS_CATEGORIES = (t, nowMs) => {
+  const now = new Date(nowMs)
 
   const today = midnight(now)
 
@@ -70,33 +70,49 @@ function Tab() {
   const effectiveSorting = folder.sortingMode ?? sortingMode
   const categorizeDaysSetting = folder.categorizeDays ?? categorizeDays
 
-  const [, setTick] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 60000)
+    const id = setInterval(() => setNow(Date.now()), 60000)
     return () => clearInterval(id)
   }, [])
 
-  const files = visibleFiles(getFiles(activeTab), showDotFiles).filter(
-    (file) => !isExcluded(file, typeExclusions)
-  )
+  const tabFiles = getFiles(activeTab)
+  const groups = useMemo(() => {
+    const files = visibleFiles(tabFiles, showDotFiles).filter((f) => !isExcluded(f, typeExclusions))
+    if (!categorizeDaysSetting) {
+      return [{ key: "all", label: null, files: sortFiles(files, effectiveSorting, foldersOnTop) }]
+    }
 
-  let fileCategories = {
-    today: { label: "Today", files: [] },
-    yesterday: { label: "Yesterday", files: [] },
-    this_week: { label: "This week", files: [] },
-    last_week: { label: "Last week", files: [] },
-    this_month: { label: "This month", files: [] },
-    last_month: { label: "Last month", files: [] },
-    this_year: { label: "This year", files: [] },
-    long_time_ago: { label: "A long time ago", files: [] }
-  }
-  files.map((file) => fileCategories[DOWNLOADS_CATEGORIES(file.lastModified)].files.push(file))
-  const sortedFiles = Object.fromEntries(
-    Object.entries(fileCategories).map(([k, v]) => [
-      k,
-      { label: v.label, files: sortFiles(v.files, effectiveSorting, foldersOnTop) }
-    ])
-  )
+    const buckets = {
+      today: { label: "Today", files: [] },
+      yesterday: { label: "Yesterday", files: [] },
+      this_week: { label: "This week", files: [] },
+      last_week: { label: "Last week", files: [] },
+      this_month: { label: "This month", files: [] },
+      last_month: { label: "Last month", files: [] },
+      this_year: { label: "This year", files: [] },
+      long_time_ago: { label: "A long time ago", files: [] }
+    }
+    for (const file of files) buckets[DOWNLOADS_CATEGORIES(file.lastModified, now)].files.push(file)
+
+    return Object.entries(buckets)
+      .filter(([, b]) => b.files.length > 0)
+      .map(([key, b]) => ({
+        key,
+        label: b.label,
+        files: sortFiles(b.files, effectiveSorting, foldersOnTop)
+      }))
+  }, [
+    tabFiles,
+    showDotFiles,
+    typeExclusions,
+    categorizeDaysSetting,
+    effectiveSorting,
+    foldersOnTop,
+    now
+  ])
+
+  const selected = useMemo(() => new Set(selectedFiles), [selectedFiles])
 
   const renderFile = (file) => {
     const filePath = concatPath(dir, file.name)
@@ -106,7 +122,7 @@ function Tab() {
         file={file}
         tabPath={dir}
         onSelect={setSelectedFiles}
-        isSelected={selectedFiles.includes(filePath)}
+        isSelected={selected.has(filePath)}
         isCursor={cursor === filePath}
         setCursor={setCursor}
         isRenaming={renaming && selectedFiles.length === 1 && selectedFiles[0] === filePath}
@@ -114,25 +130,21 @@ function Tab() {
         typed={curMode === "insert" && file.name.startsWith(kbdSearchLet) ? kbdSearchLet : ""}
         refresh={refresh}
         openEntry={openEntry}
+        now={now}
       />
     )
   }
 
-  let filesCategorized
-  if (categorizeDaysSetting) {
-    filesCategorized = Object.entries(sortedFiles).map(([k, v]) => {
-      if (v.files.length == 0) return
-
-      return (
-        <Fragment key={k}>
-          <FileCategory className="file-category" name={v.label} />
-          {v.files.map(renderFile)}
-        </Fragment>
-      )
-    })
-  } else {
-    filesCategorized = sortFiles(files, effectiveSorting, foldersOnTop).map(renderFile)
-  }
+  const filesCategorized = groups.map((group) =>
+    group.label ? (
+      <Fragment key={group.key}>
+        <FileCategory className="file-category" name={group.label} />
+        {group.files.map(renderFile)}
+      </Fragment>
+    ) : (
+      group.files.map(renderFile)
+    )
+  )
 
   return (
     <>
