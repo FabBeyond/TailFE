@@ -161,6 +161,16 @@ const settings = [
     defaultValue: true,
     category: "general",
     subcategory: "POPUPS"
+  },
+  {
+    key: "customFont",
+    label: "Custom font",
+    desc: "Enter a custom font name",
+    type: "text",
+    editable: true,
+    defaultValue: "",
+    category: "view",
+    subcategory: "GENERAL"
   }
 ]
 

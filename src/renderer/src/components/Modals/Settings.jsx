@@ -15,7 +15,8 @@ export const controls = {
   slider: Slider,
   exclusion: ExclusionControl,
   dropdown: DropdownControl,
-  theme: ThemeControl
+  theme: ThemeControl,
+  text: TextControl
 }
 
 function Settings() {
@@ -205,6 +206,25 @@ function PathControl({ setting }) {
           }
           setInvalidPath(false)
           updateSetting(setting.key, path)
+          setDraft(null)
+        }}
+      />
+    </div>
+  )
+}
+
+function TextControl({ setting }) {
+  const { updateSetting, ...settings } = useSettings()
+  const [draft, setDraft] = useState(null)
+  const shownValue = draft ?? settings[setting.key]
+
+  return (
+    <div className="path-control">
+      <input
+        value={shownValue}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={async () => {
+          updateSetting(setting.key, draft)
           setDraft(null)
         }}
       />

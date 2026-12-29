@@ -24,7 +24,6 @@ body {
 }
 #root {
   user-select: none;
-  font-family: "IBM Plex Sans Variable", system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   height: 100vh;

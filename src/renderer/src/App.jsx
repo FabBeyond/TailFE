@@ -99,12 +99,18 @@ function App() {
         style={{
           "--radius-sm": radiusSM + "px",
           "--radius-md": radiusMD + "px",
-          "--radius-lg": radiusLG + "px"
+          "--radius-lg": radiusLG + "px",
+          fontFamily: '"IBM Plex Sans Variable", system-ui, sans-serif'
         }}
       >
         <SetupScreen />
       </div>
     )
+
+  const customFontEnabled = settings.customFont !== ""
+  const fontCss = customFontEnabled
+    ? `${settings.customFont}, "IBM Plex Sans Variable", system-ui, sans-serif`
+    : 'IBM Plex Sans Variable", system-ui, sans-serif'
 
   return (
     <div
@@ -112,7 +118,8 @@ function App() {
       style={{
         "--radius-sm": radiusSM + "px",
         "--radius-md": radiusMD + "px",
-        "--radius-lg": radiusLG + "px"
+        "--radius-lg": radiusLG + "px",
+        fontFamily: fontCss
       }}
     >
       <TopBar />
