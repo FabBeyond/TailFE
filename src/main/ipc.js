@@ -304,6 +304,17 @@ async function appsForFile(path) {
 
   return entries.filter((e) => e && e.NoDisplay !== "true" && e.Hidden !== "true")
 }
+async function getUniquePath(path) {
+  for (let i = 0; ; i++) {
+    const [, stem, ext] = basename(path).match(/^(\.*[^.]*)(.*)$/)
+    const tempPath = i === 0 ? path : `${join(dirname(path), stem)} (${i})${ext}`
+    if (!(await exists(tempPath))) {
+      path = tempPath
+      break
+    }
+  }
+  return path
+}
 
 export function registerIpcHandlers() {
   handle("read-dir", async (dirPath) => {
@@ -445,14 +456,7 @@ export function registerIpcHandlers() {
     refreshIndex(dirname(path))
   })
   handle("create-archive", async (paths, destZip) => {
-    for (let i = 0; ; i++) {
-      const [, stem, ext] = basename(destZip).match(/^(\.*[^.]*)(.*)$/)
-      const path = i === 0 ? destZip : `${join(dirname(destZip), stem)} (${i})${ext}`
-      if (!(await exists(path))) {
-        destZip = path
-        break
-      }
-    }
+    destZip = await getUniquePath(destZip)
 
     const archive = new ZipArchive({ zlib: { level: 6 } })
     const done = pipeline(archive, createWriteStream(destZip))
@@ -595,4 +599,5 @@ export function registerIpcHandlers() {
     spawn("gio", ["launch", match.file, path], { detached: true, stdio: "ignore" }).unref()
   })
   handle("set-window-title", (title) => getMainWindow().setTitle(title))
+  handle("get-unique-path", async (path) => await getUniquePath(path))
 }

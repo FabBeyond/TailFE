@@ -40,5 +40,6 @@ contextBridge.exposeInMainWorld("api", {
   listApps: (path) => ipcRenderer.invoke("list-apps", path),
   openWith: (path, appId) => ipcRenderer.invoke("open-with", path, appId),
   setWindowTitle: (title) => ipcRenderer.invoke("set-window-title", title),
+  getUniquePath: (path) => ipcRenderer.invoke("get-unique-path", path),
   platform: process.platform
 })
