@@ -29,6 +29,7 @@ function rowProps(entry, overrides = {}) {
     typed: "",
     refresh: vi.fn(),
     openEntry: vi.fn(),
+    setOverlay: vi.fn(),
     ...overrides
   }
 }
@@ -176,7 +177,13 @@ describe("renaming", () => {
     fireEvent.keyDown(input(), { key: "Enter" })
 
     await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
-    expect(rename).toHaveBeenCalledWith("/home/user/a.txt", "/home/user/b.txt", props.refresh)
+    expect(rename).toHaveBeenCalledWith(
+      "/home/user/a.txt",
+      "/home/user/b.txt",
+      props.refresh,
+      expect.anything()
+    )
+    expect(props.setOverlay).not.toHaveBeenCalled()
     expect(props.onSelect).toHaveBeenCalledWith(["/home/user/b.txt"])
   })
 
@@ -205,6 +212,25 @@ describe("renaming", () => {
 
     await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
     expect(props.onSelect).not.toHaveBeenCalled()
+    expect(props.setOverlay).not.toHaveBeenCalled()
+  })
+
+  it("opens the conflict dialog when the name is taken", async () => {
+    vi.mocked(rename).mockImplementationOnce(async (_from, _to, _refresh, { onConflict }) => {
+      onConflict()
+      return false
+    })
+    setup(file("a.txt"), renaming)
+    fireEvent.change(input(), { target: { value: "b.txt" } })
+    fireEvent.keyDown(input(), { key: "Enter" })
+
+    await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
+    expect(props.setOverlay).toHaveBeenCalledWith({
+      type: "conflict",
+      oldPath: "/home/user/a.txt",
+      newPath: "/home/user/b.txt"
+    })
+    expect(props.onSelect).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -217,6 +243,7 @@ describe("renaming", () => {
 
     await waitFor(() => expect(props.setRenaming).toHaveBeenCalledWith(false))
     expect(rename).not.toHaveBeenCalled()
+    expect(props.setOverlay).not.toHaveBeenCalled()
   })
 
   it.each([".", "..", "a/b"])("refuses the illegal name %j", async (value) => {

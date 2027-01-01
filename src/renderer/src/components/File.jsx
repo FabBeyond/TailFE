@@ -39,7 +39,8 @@ const File = memo(function File({
   refresh,
   isCursor,
   setCursor,
-  openEntry
+  openEntry,
+  setOverlay
 }) {
   const { mainZoom, columnWidths, darkenDotFiles, typeExclusions } = useSettings()
 
@@ -87,7 +88,11 @@ const File = memo(function File({
                 }
 
                 const ok =
-                  trimmedName && name !== file.name && (await rename(path, newPath, refresh))
+                  trimmedName &&
+                  name !== file.name &&
+                  (await rename(path, newPath, refresh, {
+                    onConflict: () => setOverlay({ type: "conflict", oldPath: path, newPath })
+                  }))
                 setRenaming(false)
                 if (ok) {
                   onSelect([newPath])

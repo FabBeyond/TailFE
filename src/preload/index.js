@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld("api", {
   statEntries: (dirPath, names) => ipcRenderer.invoke("stat-entries", dirPath, names),
   deleteFile: (path) => ipcRenderer.invoke("delete-file", path),
   createFolder: (path) => ipcRenderer.invoke("create-folder", path),
-  rename: (path, newPath) => ipcRenderer.invoke("rename", path, newPath),
+  rename: (path, newPath, force) => ipcRenderer.invoke("rename", path, newPath, force),
   openFile: (path, token) => ipcRenderer.invoke("open-file", path, token),
   getPath: (name) => ipcRenderer.invoke("get-path", name),
   move: (oldPath, destDir, copy = false) => ipcRenderer.invoke("move", oldPath, destDir, copy),

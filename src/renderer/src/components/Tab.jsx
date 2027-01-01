@@ -64,7 +64,7 @@ function Tab() {
     cursor,
     setCursor
   } = useTabs()
-  const { renaming, setRenaming, curMode, kbdSearchLet } = useUI()
+  const { renaming, setRenaming, curMode, kbdSearchLet, setOverlay } = useUI()
   const dir = getPath(activeTab)
   const folder = folders[dir] ?? {}
   const effectiveSorting = folder.sortingMode ?? sortingMode
@@ -131,6 +131,7 @@ function Tab() {
         refresh={refresh}
         openEntry={openEntry}
         now={now}
+        setOverlay={setOverlay}
       />
     )
   }

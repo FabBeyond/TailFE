@@ -199,7 +199,8 @@ const OVERLAY_EL = {
   properties: ".properties-container",
   settings: ".settings",
   searchresults: ".search-results",
-  keybinds: ".keybinds-list"
+  keybinds: ".keybinds-list",
+  conflict: ".conflict-btns"
 }
 function handleOverlay(e, { overlay, setOverlay, setMenu, menu }) {
   const top = getConfirmation()

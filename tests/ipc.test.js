@@ -190,6 +190,94 @@ describe("rename", () => {
     await fs.writeFile(join(tmp, "b"), "2")
     expect(await call("rename", join(tmp, "a"), join(tmp, "b"))).toEqual({ error: "EEXIST" })
     expect(await fs.readFile(join(tmp, "b"), "utf8")).toBe("2")
+    expect(shell.trashItem).not.toHaveBeenCalled()
+  })
+
+  it("refuses to overwrite a broken symlink", async () => {
+    await fs.writeFile(join(tmp, "a"), "1")
+    await fs.symlink(join(tmp, "missing"), join(tmp, "b"))
+    expect(await call("rename", join(tmp, "a"), join(tmp, "b"))).toEqual({ error: "EEXIST" })
+  })
+
+  it("refuses to overwrite a different file whose name differs only in case", async () => {
+    await fs.writeFile(join(tmp, "Foo"), "1")
+    await fs.writeFile(join(tmp, "foo"), "2", { flag: "wx" })
+    expect(await call("rename", join(tmp, "Foo"), join(tmp, "foo"))).toEqual({ error: "EEXIST" })
+    expect(await fs.readFile(join(tmp, "foo"), "utf8")).toBe("2")
+  })
+
+  it("returns the error code for a missing file", async () => {
+    expect(await call("rename", join(tmp, "nope"), join(tmp, "b"))).toEqual({ error: "ENOENT" })
+  })
+
+  describe("with force", () => {
+    const trash = (path) => fs.rename(path, `${path}.trashed`)
+
+    it("trashes the existing file before replacing it", async () => {
+      shell.trashItem.mockImplementationOnce(trash)
+      await fs.writeFile(join(tmp, "a"), "1")
+      await fs.writeFile(join(tmp, "b"), "2")
+      expect(await call("rename", join(tmp, "a"), join(tmp, "b"), true)).toEqual({ success: true })
+      expect(shell.trashItem).toHaveBeenCalledWith(join(tmp, "b"))
+      expect(await fs.readFile(join(tmp, "b"), "utf8")).toBe("1")
+      expect(await fs.readFile(join(tmp, "b.trashed"), "utf8")).toBe("2")
+    })
+
+    it("replaces a folder that is not empty", async () => {
+      shell.trashItem.mockImplementationOnce(trash)
+      await fs.writeFile(join(tmp, "a"), "1")
+      await fs.mkdir(join(tmp, "b"))
+      await fs.writeFile(join(tmp, "b", "inner"), "2")
+      expect(await call("rename", join(tmp, "a"), join(tmp, "b"), true)).toEqual({ success: true })
+      expect(await fs.readFile(join(tmp, "b"), "utf8")).toBe("1")
+    })
+
+    it("leaves both files alone when trashing fails", async () => {
+      shell.trashItem.mockRejectedValueOnce(Object.assign(new Error("no"), { code: "EACCES" }))
+      await fs.writeFile(join(tmp, "a"), "1")
+      await fs.writeFile(join(tmp, "b"), "2")
+      expect(await call("rename", join(tmp, "a"), join(tmp, "b"), true)).toEqual({
+        error: "EACCES"
+      })
+      expect(await fs.readFile(join(tmp, "a"), "utf8")).toBe("1")
+      expect(await fs.readFile(join(tmp, "b"), "utf8")).toBe("2")
+    })
+
+    it("never trashes the file being renamed", async () => {
+      await fs.writeFile(join(tmp, "a"), "1")
+      expect(await call("rename", join(tmp, "a"), join(tmp, "a"), true)).toEqual({ success: true })
+      expect(shell.trashItem).not.toHaveBeenCalled()
+      expect(await fs.readFile(join(tmp, "a"), "utf8")).toBe("1")
+    })
+
+    it("trashes nothing when the name is free", async () => {
+      await fs.writeFile(join(tmp, "a"), "1")
+      expect(await call("rename", join(tmp, "a"), join(tmp, "b"), true)).toEqual({ success: true })
+      expect(shell.trashItem).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("get-unique-path", () => {
+  it("returns a free path unchanged", async () => {
+    expect(await call("get-unique-path", join(tmp, "a.txt"))).toBe(join(tmp, "a.txt"))
+  })
+
+  it("adds the first free number before the extension", async () => {
+    await fs.writeFile(join(tmp, "a.txt"), "")
+    expect(await call("get-unique-path", join(tmp, "a.txt"))).toBe(join(tmp, "a (1).txt"))
+    await fs.writeFile(join(tmp, "a (1).txt"), "")
+    expect(await call("get-unique-path", join(tmp, "a.txt"))).toBe(join(tmp, "a (2).txt"))
+  })
+
+  it("keeps the leading dot of dotfiles", async () => {
+    await fs.writeFile(join(tmp, ".env"), "")
+    expect(await call("get-unique-path", join(tmp, ".env"))).toBe(join(tmp, ".env (1)"))
+  })
+
+  it("returns forward slashes on Windows", async () => {
+    setPlatform("win32")
+    expect(await call("get-unique-path", "C:\\nope\\a.txt")).toBe("C:/nope/a.txt")
   })
 })
 

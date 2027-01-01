@@ -26,6 +26,7 @@ import SearchResults from "./components/Modals/SearchResults.jsx"
 import KeybindingsOverview from "./components/Modals/KeybindingsOverview.jsx"
 import OpenWith from "./components/Modals/OpenWith.jsx"
 import SearchFilters from "./components/Modals/AdvancedSearch.jsx"
+import ConflictDialog from "./components/Modals/ConflictDialog.jsx"
 
 function App() {
   const settings = useSettings()
@@ -174,6 +175,7 @@ function App() {
       <KeybindingsOverview />
       <OpenWith />
       <SearchFilters />
+      <ConflictDialog />
     </div>
   )
 }

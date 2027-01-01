@@ -640,14 +640,16 @@ describe("with an overlay open", () => {
     settings: '<div class="modal settings">%s</div>',
     searchresults:
       '<div class="modal properties-container"><div class="search-results">%s</div></div>',
-    keybinds: '<div class="modal properties-container"><div class="keybinds-list">%s</div></div>'
+    keybinds: '<div class="modal properties-container"><div class="keybinds-list">%s</div></div>',
+    conflict: '<div class="modal"><div class="conflict-btns">%s</div></div>'
   }
   const overlays = [
     ["context menu", { menu: { x: 0, y: 0 } }, "setMenu"],
     ["properties", { overlay: { type: "properties", path: "/home/a.txt" } }, "setOverlay"],
     ["settings", { overlay: { type: "settings" } }, "setOverlay"],
     ["search results", { overlay: { type: "searchresults" } }, "setOverlay"],
-    ["keybindings overview", { overlay: { type: "keybinds" } }, "setOverlay"]
+    ["keybindings overview", { overlay: { type: "keybinds" } }, "setOverlay"],
+    ["conflict dialog", { overlay: { type: "conflict" } }, "setOverlay"]
   ]
   const withOverlay = (open, overrides = {}) => ({
     menu: null,

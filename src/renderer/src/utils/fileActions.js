@@ -25,10 +25,11 @@ export async function createFolder(dir, refresh) {
   refresh()
   return result.path
 }
-export async function rename(path, newPath, refresh) {
-  const result = await window.api.rename(path, newPath)
+export async function rename(path, newPath, refresh, { force = false, onConflict } = {}) {
+  const result = await window.api.rename(path, newPath, force)
   if (result.error) {
-    showToast("Couldn't rename", errorMessage(result.error), "error")
+    if (result.error === "EEXIST" && onConflict) onConflict()
+    else showToast("Couldn't rename", errorMessage(result.error), "error")
     return false
   }
   refresh()

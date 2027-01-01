@@ -1,0 +1,38 @@
+.conflict-content {
+  width: 480px;
+  max-width: 90vw;
+  padding: 24px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-color);
+}
+.conflict-title {
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.conflict-subtitle {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+.conflict-btns {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+}
+.conflict-btns button {
+  flex: 1;
+  height: 42px;
+  color: var(--text-color);
+  background-color: var(--menu-item-hover);
+  border: var(--border-width) solid var(--border-raised);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.conflict-btns button:hover {
+  background-color: var(--border-raised);
+}
+.conflict-btns .replace {
+  color: var(--error);
+}

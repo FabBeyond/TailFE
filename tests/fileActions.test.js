@@ -73,7 +73,7 @@ describe("createFolder", () => {
 describe("rename", () => {
   it("returns true and refreshes on success", async () => {
     expect(await rename("/a", "/b", refresh)).toBe(true)
-    expect(api.rename).toHaveBeenCalledWith("/a", "/b")
+    expect(api.rename).toHaveBeenCalledWith("/a", "/b", false)
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -184,6 +184,36 @@ describe("openFile", () => {
       await openFile("/dl/run.sh")
       expect(showToast).toHaveBeenCalledWith("Couldn't open file", "Failed to open", "error")
     })
+  })
+})
+
+describe("rename conflicts", () => {
+  it("passes force on", async () => {
+    await rename("/a", "/b", refresh, { force: true })
+    expect(api.rename).toHaveBeenCalledWith("/a", "/b", true)
+  })
+
+  it("reports a taken name to onConflict instead of a toast", async () => {
+    const onConflict = vi.fn()
+    api.rename.mockResolvedValue({ error: "EEXIST" })
+    expect(await rename("/a", "/b", refresh, { onConflict })).toBe(false)
+    expect(onConflict).toHaveBeenCalledTimes(1)
+    expect(showToast).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it("toasts other errors without calling onConflict", async () => {
+    const onConflict = vi.fn()
+    api.rename.mockResolvedValue({ error: "EACCES" })
+    expect(await rename("/a", "/b", refresh, { onConflict })).toBe(false)
+    expect(onConflict).not.toHaveBeenCalled()
+    expect(showToast).toHaveBeenCalledWith("Couldn't rename", "Permission denied", "error")
+  })
+
+  it("does not call onConflict on success", async () => {
+    const onConflict = vi.fn()
+    expect(await rename("/a", "/b", refresh, { onConflict })).toBe(true)
+    expect(onConflict).not.toHaveBeenCalled()
   })
 })
 

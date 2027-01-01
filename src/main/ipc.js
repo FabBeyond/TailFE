@@ -356,10 +356,17 @@ export function registerIpcHandlers() {
       }
     }
   })
-  handle("rename", async (path, newPath) => {
+  handle("rename", async (path, newPath, force) => {
     if (isDriveRoot(path)) return { error: "EPERM" }
-    if (basename(path).toLowerCase() !== basename(newPath) && (await exists(newPath)))
-      return { error: "EEXIST" }
+
+    const from = await fs.lstat(path)
+    const to = await fs.lstat(newPath).catch(() => null)
+
+    if (to && (from.dev !== to.dev || from.ino !== to.ino)) {
+      if (!force) return { error: "EEXIST" }
+      await shell.trashItem(newPath)
+    }
+
     await fs.rename(path, newPath)
     refreshIndex(dirname(path))
   })
@@ -599,5 +606,5 @@ export function registerIpcHandlers() {
     spawn("gio", ["launch", match.file, path], { detached: true, stdio: "ignore" }).unref()
   })
   handle("set-window-title", (title) => getMainWindow().setTitle(title))
-  handle("get-unique-path", async (path) => await getUniquePath(path))
+  handle("get-unique-path", async (path) => toPosix(await getUniquePath(path)))
 }
